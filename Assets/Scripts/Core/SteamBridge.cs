@@ -14,9 +14,8 @@ public static class Achievements {
 public static class SteamBridge {
     private static readonly object Gate = new object();
     private static bool resolved, ready;
-    private static MethodInfo unlock, setStatInt, store, runCallbacks, shutdown, getStatFloat;
+    private static MethodInfo unlock, store, runCallbacks, shutdown;
     public static bool Available { get { Ensure(); return ready; } }
-    public static bool Detected => Assembly() != null;
     public static string PlayerName {
         get {
             try {
@@ -54,19 +53,9 @@ public static class SteamBridge {
             Debug.Log("[SteamBridge] 解锁成就 " + achievementId);
         } catch (Exception e) { Debug.LogWarning("[SteamBridge] 解锁失败 " + achievementId + ": " + e.GetType().Name); }
     }
-    public static void SetStat(string name, int value) {
-        Ensure(); if (!ready || setStatInt == null) return;
-        try { setStatInt.Invoke(null, new object[] { name, value }); } catch (Exception) { }
-    }
     public static void Store() {
         if (!ready || store == null) return;
         try { store.Invoke(null, null); } catch (Exception) { }
-    }
-    public static float GetStatFloat(string name) {
-        Ensure(); if (!ready || getStatFloat == null) return 0f;
-        try {
-            object[] args = { name, 0f }; getStatFloat.Invoke(null, args); return (float)args[1];
-        } catch (Exception) { return 0f; }
     }
     private static void Ensure() {
         if (resolved) return;
@@ -77,8 +66,6 @@ public static class SteamBridge {
                 Type api = Resolve("Steamworks.SteamAPI");
                 if (stats != null) {
                     unlock = Find(stats, "SetAchievement", 1);
-                    setStatInt = Find(stats, "SetStat", 2, typeof(int));
-                    getStatFloat = Find(stats, "GetStat", 2, typeof(float));
                     store = Find(stats, "StoreStats", 0);
                 }
                 if (api != null) {
@@ -97,10 +84,6 @@ public static class SteamBridge {
         }
         return null;
     }
-    private static Assembly Assembly() {
-        Type t = TypeName(); return t != null ? t.Assembly : null;
-    }
-    private static Type TypeName() { return Resolve("Steamworks.SteamAPI"); }
     private static Type Resolve(string fullName) {
         try {
             Type direct = Type.GetType(fullName + ", Steamworks.NET");
@@ -110,30 +93,5 @@ public static class SteamBridge {
             }
         } catch (Exception) { }
         return null;
-    }
-    // 云存档：不可用时返回 false / null，调用方回落本地。
-    public static bool CloudSave(string fileName, byte[] data) {
-        Ensure(); if (!ready || data == null) return false;
-        try {
-            Type rs = Resolve("Steamworks.SteamRemoteStorage");
-            MethodInfo write = rs != null ? Find(rs, "FileWrite", 2) : null;
-            if (write == null) return false; return write.Invoke(null, new object[] { fileName, data }) is bool ok && ok;
-        } catch (Exception) { return false; }
-    }
-    public static byte[] CloudLoad(string fileName) {
-        Ensure(); if (!ready) return null;
-        try {
-            Type rs = Resolve("Steamworks.SteamRemoteStorage");
-            if (rs == null) return null;
-            MethodInfo exists = Find(rs, "FileExists", 1);
-            MethodInfo size = Find(rs, "GetFileSize", 1);
-            if (exists == null || size == null) return null; if (!(exists.Invoke(null, new object[] { fileName }) is bool ok && ok)) return null;
-            int bytes = (int)size.Invoke(null, new object[] { fileName }); if (bytes <= 0) return null; MethodInfo read = null;
-            MethodInfo[] all = rs.GetMethods(BindingFlags.Public | BindingFlags.Static);
-            for (int i = 0; i < all.Length; i++)
-                if (all[i].Name == "FileRead" && all[i].GetParameters().Length == 2 &&
-                    all[i].GetParameters()[1].ParameterType == typeof(byte[])) read = all[i];
-            if (read == null) return null; object[] args = { fileName, new byte[bytes] }; read.Invoke(null, args); return args[1] as byte[];
-        } catch (Exception) { return null; }
     }
 }

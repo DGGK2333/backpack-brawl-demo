@@ -18,7 +18,7 @@ public static class DemoArtBuilder {
         public System.Func<Vector2, float> Sdf;
         public Color Col;
     }
-    private static Shape Shp(System.Func<Vector2, float> sdf, Color c) {
+    public static Shape Shp(System.Func<Vector2, float> sdf, Color c) {
         return new Shape { Sdf = sdf, Col = c };
     }
     private static float Capsule(Vector2 p, Vector2 a, Vector2 b, float r) {
@@ -30,7 +30,7 @@ public static class DemoArtBuilder {
     private static float Ring(Vector2 p, Vector2 c, float radius, float thickness) {
         return Mathf.Abs((p - c).magnitude - radius) - thickness;
     }
-    private static float Box(Vector2 p, Vector2 c, Vector2 half, float radius) {
+    public static float Box(Vector2 p, Vector2 c, Vector2 half, float radius) {
         Vector2 d = new Vector2(Mathf.Abs(p.x - c.x), Mathf.Abs(p.y - c.y)) - half + new Vector2(radius, radius);
         Vector2 dm = new Vector2(Mathf.Max(d.x, 0f), Mathf.Max(d.y, 0f)); return dm.magnitude + Mathf.Min(Mathf.Max(d.x, d.y), 0f) - radius;
     }
@@ -50,14 +50,14 @@ public static class DemoArtBuilder {
     private static Vector2[] V(params float[] xy) {
         Vector2[] r = new Vector2[xy.Length / 2]; for (int i = 0; i < r.Length; i++) r[i] = new Vector2(xy[i * 2], xy[i * 2 + 1]); return r;
     }
-    private static Color Hex(string hex) {
+    public static Color Hex(string hex) {
         Color c; ColorUtility.TryParseHtmlString(hex, out c); return c;
     }
-    private static Color A(Color c, float a) {
+    public static Color A(Color c, float a) {
         c.a = a; return c;
     }
     // ---------------------------------------------------------------- renderer
-    private static Texture2D Render(int size, List<Shape> shapes) {
+    public static Texture2D Render(int size, List<Shape> shapes) {
         // 预乘 alpha 累积
         Vector3[] rgb = new Vector3[size * size]; float[] alpha = new float[size * size];
         for (int i = 0; i < shapes.Count; i++) {

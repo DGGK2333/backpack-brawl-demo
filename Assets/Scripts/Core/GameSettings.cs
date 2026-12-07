@@ -34,17 +34,23 @@ public class GameSettings {
     public static readonly int[] FpsCaps = { 0, 30, 60, 120, 144, 240 };
     // 默认分辨率索引（1920x1080）。
     public const int DefaultResolutionIndex = 2;
+    // 窗口模式取值：窗口化 / 无边框全屏 / 独占全屏。
+    public const int ModeWindowed = 0, ModeBorderless = 1, ModeExclusive = 2;
+    // 当前设置文件版本。2 起用 windowMode 取代布尔 fullscreen。
+    public const int CurrentVersion = 2;
     // ---- 序列化字段 ----
     // 设置文件版本，便于以后迁移。
-    public int version = 1;
+    public int version = CurrentVersion;
     // 总音量 0~1。
     public float masterVolume = 1f;
     // 音乐音量 0~1。
     public float musicVolume = 0.8f;
     // 音效音量 0~1。
     public float sfxVolume = 1f;
-    // 是否全屏。
+    // 是否全屏。旧字段，仅为兼容 v1 存档保留；真实窗口模式看 windowMode。
     public bool fullscreen = true;
+    // 窗口模式：0 窗口化 / 1 无边框全屏 / 2 独占全屏。
+    public int windowMode = ModeBorderless;
     // 是否垂直同步。
     public bool vsync = true;
     // 帧率上限，0 表示不限制。
@@ -55,15 +61,8 @@ public class GameSettings {
     public bool screenShake = true;
     // 是否显示飘字伤害数字。
     public bool damageNumbers = true;
-    // 战斗速度倍率，与游戏内 1x/2x/3x 档位对应。
-    public float battleSpeed = 1f;
     // 所选分辨率在 <see cref="Resolutions"/> 里的下标。
     public int resolutionIndex = DefaultResolutionIndex;
-    // ---- 运行时记录（不序列化）----
-    // 最近一次 Apply 实际设置的宽度。
-    [NonSerialized] public int appliedWidth;
-    // 最近一次 Apply 实际设置的高度。
-    [NonSerialized] public int appliedHeight;
     // ---- 对外事件：由音频层 / 界面层订阅 ----
     // 总音量变化，参数为 0~1。
     public static event Action<float> MasterVolumeChanged;
@@ -73,8 +72,6 @@ public class GameSettings {
     public static event Action<float> SfxVolumeChanged;
     // 语言变化。
     public static event Action<GameLanguage> LanguageChanged;
-    // 整份设置已经应用完毕，界面可以据此刷新控件。
-    public static event Action<GameSettings> Applied;
     // ---- 静态便捷入口 ----
     private static GameSettings current;
     // 存档路径。
@@ -89,10 +86,6 @@ public class GameSettings {
             }
             return current;
         }
-    }
-    // 新建一份默认设置并尝试用磁盘内容覆盖它。
-    public static GameSettings LoadOrDefault() {
-        GameSettings s = new GameSettings(); s.Load(); return s;
     }
     // 所选分辨率。
     public Vector2Int SelectedResolution {
@@ -145,7 +138,8 @@ public class GameSettings {
         if (loaded == null) {
             Quarantine(); return false;
         }
-        CopyFrom(loaded); Clamp(); return true;
+        CopyFrom(loaded); if (loaded.version < CurrentVersion) windowMode = fullscreen ? ModeBorderless : ModeWindowed;
+        version = CurrentVersion; Clamp(); return true;
     }
     // 把坏档改名成 xxx.bad 留档，避免每次启动都踩同一坨坏 JSON。
     private static void Quarantine() {
@@ -158,36 +152,35 @@ public class GameSettings {
     }
     private void CopyFrom(GameSettings other) {
         if (other == null) return; version = other.version; masterVolume = other.masterVolume; musicVolume = other.musicVolume;
-        sfxVolume = other.sfxVolume; fullscreen = other.fullscreen; vsync = other.vsync; fpsCap = other.fpsCap; language = other.language;
-        screenShake = other.screenShake; damageNumbers = other.damageNumbers; battleSpeed = other.battleSpeed;
-        resolutionIndex = other.resolutionIndex;
+        sfxVolume = other.sfxVolume; fullscreen = other.fullscreen; windowMode = other.windowMode; vsync = other.vsync; fpsCap = other.fpsCap; language = other.language;
+        screenShake = other.screenShake; damageNumbers = other.damageNumbers; resolutionIndex = other.resolutionIndex;
     }
     // 把字段夹回合法范围（读盘后、存盘前都会走一遍）。
     public void Clamp() {
         masterVolume = Mathf.Clamp01(masterVolume); musicVolume = Mathf.Clamp01(musicVolume); sfxVolume = Mathf.Clamp01(sfxVolume);
+        windowMode = Mathf.Clamp(windowMode, ModeWindowed, ModeExclusive); fullscreen = windowMode != ModeWindowed;
         if (fpsCap < 0) fpsCap = 0; if (fpsCap > 480) fpsCap = 480; if (resolutionIndex < 0) resolutionIndex = 0;
         if (resolutionIndex >= Resolutions.Length) resolutionIndex = Resolutions.Length - 1;
-        // 游戏内只有 1x / 2x / 3x，留一点余量到 0.5x~3x
-        battleSpeed = Mathf.Clamp(battleSpeed, 0.5f, 3f); if (language != GameLanguage.En) language = GameLanguage.Zh;
+        if (language != GameLanguage.En) language = GameLanguage.Zh;
     }
     // 恢复全部默认值（不自动存盘）。
     public void ResetToDefaults() {
-        version = 1; masterVolume = 1f; musicVolume = 0.8f; sfxVolume = 1f; fullscreen = true; vsync = true; fpsCap = 0; language = GameLanguage.Zh;
-        screenShake = true; damageNumbers = true; battleSpeed = 1f; resolutionIndex = DefaultResolutionIndex;
+        version = CurrentVersion; masterVolume = 1f; musicVolume = 0.8f; sfxVolume = 1f; fullscreen = true; windowMode = ModeBorderless;
+        vsync = true; fpsCap = 0; language = GameLanguage.Zh; screenShake = true; damageNumbers = true; resolutionIndex = DefaultResolutionIndex;
     }
     // =======================================================================
     // 应用
     // =======================================================================
     // 把设置真正作用到引擎上，并把音量派发出去。
     public void Apply() {
-        Clamp(); ApplyScreen(); ApplyAudio(); ApplyMisc(); if (Applied != null) Applied(this);
+        Clamp(); ApplyScreen(); ApplyAudio();
     }
     // 只应用画面相关的设置（全屏 / 分辨率 / 垂直同步 / 帧率）。
     public void ApplyScreen() {
-        Vector2Int res = SelectedResolution; Screen.fullScreen = fullscreen;
-        Screen.fullScreenMode = fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
-        Screen.SetResolution(res.x, res.y, Screen.fullScreenMode); appliedWidth = res.x; appliedHeight = res.y;
-        QualitySettings.vSyncCount = vsync ? 1 : 0;
+        Vector2Int res = SelectedResolution;
+        FullScreenMode mode = windowMode == ModeWindowed ? FullScreenMode.Windowed
+            : windowMode == ModeExclusive ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.FullScreenWindow;
+        fullscreen = windowMode != ModeWindowed; Screen.SetResolution(res.x, res.y, mode); QualitySettings.vSyncCount = vsync ? 1 : 0;
         // 0 表示不限制：-1 才是「跟着平台默认跑」的写法
         Application.targetFrameRate = fpsCap > 0 ? fpsCap : -1;
     }
@@ -196,11 +189,6 @@ public class GameSettings {
         if (MasterVolumeChanged != null) MasterVolumeChanged(masterVolume); if (MusicVolumeChanged != null) MusicVolumeChanged(musicVolume);
         if (SfxVolumeChanged != null) SfxVolumeChanged(sfxVolume);
     }
-    // 应用不涉及引擎状态的开关（预留给界面层订阅 Applied 使用）。
-    public void ApplyMisc() {
-        // screenShake / damageNumbers / battleSpeed 是纯游戏逻辑开关，
-        // 由订阅 Applied 的界面和战斗层自己读取，这里不碰引擎。
-    }
     // 选择分辨率（按 <see cref="Resolutions"/> 下标），并立刻应用画面设置。
     public void SetResolution(int index) {
         if (Resolutions.Length == 0) return; resolutionIndex = Mathf.Clamp(index, 0, Resolutions.Length - 1); ApplyScreen();
@@ -208,19 +196,5 @@ public class GameSettings {
     // 切换语言并派发事件。
     public void SetLanguage(GameLanguage value) {
         if (language == value) return; language = value; if (LanguageChanged != null) LanguageChanged(language);
-    }
-    // 把设置存成二进制，供云存档使用。
-    public byte[] ToBytes() {
-        return System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(this, true));
-    }
-    // 从云存档带回的二进制解析设置。成功返回 true。
-    public bool FromBytes(byte[] data) {
-        if (data == null || data.Length == 0) return false;
-        try {
-            GameSettings loaded = JsonUtility.FromJson<GameSettings>(System.Text.Encoding.UTF8.GetString(data)); if (loaded == null) return false;
-            CopyFrom(loaded); Clamp(); return true;
-        } catch (Exception) {
-            return false;
-        }
     }
 }

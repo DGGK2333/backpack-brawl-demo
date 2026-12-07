@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 // 整局流程：标题 → 准备（商店/背包）→ 自动战斗 → 回合推进 → 结算 → 新局。 同时是唯一的存档写入点与成就触发点。
@@ -21,6 +22,8 @@ public class GameFlow : MonoBehaviour {
     private bool tutorialPending;
     private float runStartedAt;
     private bool onTitle = true;
+    // 本局最后一场战斗是否打赢了（仅在 runOver 时用来复原「已通关 / 战败」阶段文案）。
+    private bool battleCleared = true;
     public int Gold => gold;
     public int Round => round;
     public bool InBattle => inBattle;
@@ -42,11 +45,17 @@ public class GameFlow : MonoBehaviour {
         int i = Mathf.Clamp(r - 1, 0, MaxRounds - 1); return (Loc.Current == Lang.En ? EnemyNamesEn : EnemyNamesZh)[i];
     }
     // ------------------------------------------------------------ 生命周期
+    private Action<float> onMasterVolume, onMusicVolume, onSfxVolume;
+    private Action<GameLanguage> onLanguage;
     private void Awake() {
-        GameSettings.LoadOrDefault(); Loc.Init(GameSettings.Current.language == GameLanguage.En ? Lang.En : Lang.Zh); GameAudio.Init(gameObject);
-        GameMusic.Init(gameObject); SteamBridge.Initialize(); GameSettings.MasterVolumeChanged += v => GameAudio.Volume = v;
-        GameSettings.MusicVolumeChanged += v => GameMusic.Volume = v; GameSettings.SfxVolumeChanged += v => GameAudio.SfxVolume = v;
-        GameSettings.LanguageChanged += _ => OnLanguageChanged(); GameSettings.Current.ApplyAudio();
+        Loc.Init(GameSettings.Current.language == GameLanguage.En ? Lang.En : Lang.Zh); GameAudio.Init(gameObject);
+        GameMusic.Init(gameObject); SteamBridge.Initialize();
+        // 存成字段，OnDestroy 才退得掉（lambda 直接 -= 是退不掉的）。
+        onMasterVolume = v => GameAudio.Volume = v; onMusicVolume = v => GameMusic.Volume = v; onSfxVolume = v => GameAudio.SfxVolume = v;
+        onLanguage = _ => OnLanguageChanged(); GameSettings.MasterVolumeChanged += onMasterVolume; GameSettings.MusicVolumeChanged += onMusicVolume;
+        GameSettings.SfxVolumeChanged += onSfxVolume; GameSettings.LanguageChanged += onLanguage;
+        // 画面设置在启动时自己落地一次，不依赖界面上任何一次 SetVolume 的副作用。
+        GameSettings.Current.Apply(); AchievementState.ReplayToSteam();
     }
     private void Start() {
         if (hud == null) hud = FindObjectOfType<MainUIManager>(); if (combat == null) combat = GetComponent<CombatManager>();
@@ -61,29 +70,39 @@ public class GameFlow : MonoBehaviour {
         }
         hud.StartBattleClicked += HandleStartBattle; hud.RestartClicked += Restart; hud.PauseClicked += TogglePause; hud.SpeedClicked += CycleSpeed;
         hud.MuteClicked += ToggleMute; hud.TidyClicked += OnTidyClicked; hud.SkipClicked += OnSkipClicked; hud.HelpClicked += ShowHelpPanel;
-        hud.NewRunClicked += OnNewRunFromTitle; hud.ContinueClicked += OnContinueFromTitle; hud.QuitToMenuClicked += OnQuitToMenu;
+        hud.NewRunClicked += OnNewRunFromTitle; hud.ContinueClicked += OnContinueFromTitle; hud.QuitToMenuClicked += OnQuitToMenu; hud.QuitGameRequested += QuitGame;
         hud.SettingsChanged += OnSettingsChanged; combat.OnCombatLogAdded += OnLogAdded; combat.OnCombatEnded += OnCombatEnded; combat.OnHit += OnHit;
         hud.PlayerGrid.SellRequested += OnSellRequested; hud.PlayerGrid.Changed += OnPlayerGridChanged; hud.PlayerGrid.Message += OnGridMessage;
-        if (hud.Help != null) hud.Help.Closed += OnHelpClosed; if (hud.Choices != null) hud.Choices.Chosen += OnBlessingChosen;
-        hud.SetReferences(player, enemy, combat, hud.PlayerGrid, hud.EnemyGrid); hud.Shop.TryPurchase = TryPurchase;
-        hud.Shop.TryRefresh = TryRefreshShop; hud.Shop.TryPurchaseAt = TryPurchaseAt; hud.Shop.PlayerGrid = hud.PlayerGrid;
-        hud.Shop.DragLayer = hud.DragLayer; hud.Shop.Refused = message => { if (hud != null) hud.Toast(message); };
-        hud.Shop.FreezeChanged += OnFreezeChanged; hud.SetMuted(GameAudio.Muted); hud.SetVolume(GameAudio.Volume); RunRecords.Load();
+        if (hud.Choices != null) hud.Choices.Chosen += OnBlessingChosen; if (hud.Help != null) hud.Help.Closed += OnHelpClosed;
+        BindShopAndGrids(); hud.SetMuted(GameAudio.Muted); RunRecords.Load();
         // 直接停在标题界面：有存档就把「继续」点亮
         BeginGame(false); ShowTitle();
     }
+    // 商店与背包的接线（界面重建后必须重接一遍，否则按钮点了没反应）。
+    private void BindShopAndGrids() {
+        if (hud == null) return; hud.SetReferences(player, enemy, combat, hud.PlayerGrid, hud.EnemyGrid);
+        if (hud.PlayerGrid != null) { hud.PlayerGrid.SellRequested -= OnSellRequested; hud.PlayerGrid.Changed -= OnPlayerGridChanged;
+            hud.PlayerGrid.Message -= OnGridMessage; hud.PlayerGrid.SellRequested += OnSellRequested; hud.PlayerGrid.Changed += OnPlayerGridChanged;
+            hud.PlayerGrid.Message += OnGridMessage; }
+        if (hud.Shop == null) return; hud.Shop.TryPurchase = TryPurchase; hud.Shop.TryRefresh = TryRefreshShop;
+        hud.Shop.TryPurchaseAt = TryPurchaseAt; hud.Shop.PlayerGrid = hud.PlayerGrid; hud.Shop.DragLayer = hud.DragLayer;
+        hud.Shop.Refused = message => { if (hud != null) hud.Toast(message); };
+        hud.Shop.FreezeChanged -= OnFreezeChanged; hud.Shop.FreezeChanged += OnFreezeChanged;
+    }
     private void OnDestroy() {
+        GameSettings.MasterVolumeChanged -= onMasterVolume; GameSettings.MusicVolumeChanged -= onMusicVolume;
+        GameSettings.SfxVolumeChanged -= onSfxVolume; GameSettings.LanguageChanged -= onLanguage;
         if (combat != null) {
             combat.OnCombatLogAdded -= OnLogAdded; combat.OnCombatEnded -= OnCombatEnded; combat.OnHit -= OnHit;
         }
         if (hud == null) return; hud.StartBattleClicked -= HandleStartBattle; hud.RestartClicked -= Restart; hud.PauseClicked -= TogglePause;
         hud.SpeedClicked -= CycleSpeed; hud.MuteClicked -= ToggleMute; hud.TidyClicked -= OnTidyClicked; hud.SkipClicked -= OnSkipClicked;
         hud.HelpClicked -= ShowHelpPanel; hud.NewRunClicked -= OnNewRunFromTitle; hud.ContinueClicked -= OnContinueFromTitle;
-        hud.QuitToMenuClicked -= OnQuitToMenu; hud.SettingsChanged -= OnSettingsChanged;
+        hud.QuitToMenuClicked -= OnQuitToMenu; hud.QuitGameRequested -= QuitGame; hud.SettingsChanged -= OnSettingsChanged;
         if (hud.PlayerGrid != null) {
             hud.PlayerGrid.SellRequested -= OnSellRequested; hud.PlayerGrid.Changed -= OnPlayerGridChanged; hud.PlayerGrid.Message -= OnGridMessage;
         }
-        if (hud.Help != null) hud.Help.Closed -= OnHelpClosed; if (hud.Choices != null) hud.Choices.Chosen -= OnBlessingChosen;
+        if (hud.Choices != null) hud.Choices.Chosen -= OnBlessingChosen; if (hud.Help != null) hud.Help.Closed -= OnHelpClosed;
         if (hud.Shop != null) hud.Shop.FreezeChanged -= OnFreezeChanged;
     }
     private void OnApplicationFocus(bool hasFocus) {
@@ -99,15 +118,16 @@ public class GameFlow : MonoBehaviour {
         Time.timeScale = 1f;
     }
     private void Update() {
-        SteamBridge.RunCallbacks();
+        SteamBridge.RunCallbacks(); if (hud == null) return;
         if (Input.GetKeyDown(KeyCode.Escape)) {
             if (hud.SettingsVisible) { hud.HideSettings(); return; }
             if (hud.CodexVisible) { hud.HideCodex(); return; }
+            if (hud.AchievementsVisible) { hud.HideAchievements(); return; }
             if (hud.HelpVisible) { hud.HideHelp(); return; }
             if (hud.OverlayVisible || hud.ChoiceVisible) return; if (onTitle) return; CancelHeldDrag(); TogglePause(); return;
         }
-        if (onTitle || paused || hud == null) return;
-        if (hud.OverlayVisible || hud.ChoiceVisible || hud.HelpVisible || hud.CodexVisible || hud.SettingsVisible) return;
+        if (onTitle || paused) return;
+        if (hud.OverlayVisible || hud.ChoiceVisible || hud.HelpVisible || hud.CodexVisible || hud.SettingsVisible || hud.AchievementsVisible) return;
         if (hud.Transitioning) return;
         if (Input.GetKeyDown(KeyCode.Space)) {
             if (runOver) Restart(); else if (!inBattle) StartBattle();
@@ -120,14 +140,16 @@ public class GameFlow : MonoBehaviour {
         if (Input.GetKeyDown(KeyCode.T)) OnTidyClicked(); if (!UIFocus.HasSelection && UIFocus.NavigationPressed()) hud.FocusPrimary();
     }
     private void MaybeAutoPause() {
-        if (hud == null || paused || runOver) return; if (hud.OverlayVisible || hud.ChoiceVisible || hud.HelpVisible || hud.CodexVisible) return;
-        if (Time.realtimeSinceStartup - runStartedAt < 2f) return; SetPausedState(true);
+        if (hud == null || paused || runOver) return; if (hud.OverlayVisible || hud.ChoiceVisible || hud.HelpVisible || hud.CodexVisible || hud.AchievementsVisible) return;
+        if (Time.realtimeSinceStartup - runStartedAt < 2f) return; SetPaused(true);
     }
     private void CancelHeldDrag() {
         if (hud != null && hud.PlayerGrid != null) hud.PlayerGrid.CancelDrag();
     }
     // ------------------------------------------------------------ 标题 / 新局
     private void ShowTitle() {
+        // 回到标题就不能再有活着的战斗，否则它会在标题下背地里打完并结算
+        combat.StopCombat(); inBattle = false;
         onTitle = true; paused = false; Time.timeScale = 1f; hud.SetPaused(false); hud.HideOverlay(); hud.HideChoices(); hud.SetSkipVisible(false);
         hud.ShowTitle(RunSave.HasSave, RunSave.PeekRound()); GameMusic.SetMood(false);
     }
@@ -138,20 +160,54 @@ public class GameFlow : MonoBehaviour {
         RunSave.Clear(); hud.HideTitle(); onTitle = false; Restart();
     }
     private void OnContinueFromTitle() {
-        SavedRun pending = RunSave.Load(); hud.HideTitle(); onTitle = false;
+        SavedRun pending = RunSave.Load();
         if (pending == null) {
-            hud.Toast(Loc.T(Loc.L.SaveCorrupt)); Restart(); return;
+            // 不要 Restart()：那会 Clear() 掉刚被隔离的存档，回到标题才能重新选
+            hud.Toast(Loc.T(Loc.L.SaveCorrupt)); ShowTitle(); return;
         }
-        RestoreRun(pending);
+        hud.HideTitle(); onTitle = false; RestoreRun(pending);
     }
     private void OnQuitToMenu() {
         SaveRun(); ShowTitle();
     }
+    // 真正退出进程（标题界面确认过一次才走到这里）。编辑器里停播放，构建里退进程。
+    public void QuitGame() {
+        SaveRun(); GameSettings.Current.Save(); SteamBridge.Store(); SteamBridge.Shutdown(); Time.timeScale = 1f;
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
     private void OnSettingsChanged() {
         GameSettings.Current.Apply(); hud.ApplySettings(); GameSettings.Current.Save();
     }
+    // 切语言时整体重建界面，而不是逐个去补每块写死的文案。
+    // 上一版只重建了 title/prep/battle/codex/help/成就，顶栏、暂停菜单、商店按钮、
+    // 出售区提示、对手情报、图鉴关闭键全都停在旧语言 —— 补一个漏一个。
     private void OnLanguageChanged() {
-        Loc.SetLanguage(GameSettings.Current.language == GameLanguage.En ? Lang.En : Lang.Zh); hud.RebuildTexts();
+        Loc.SetLanguage(GameSettings.Current.language == GameLanguage.En ? Lang.En : Lang.Zh); if (hud == null) return;
+        // 转场协程跑在 MainUIManager 上，它引用的图层马上就会被重建掉，必须先停。
+        // 用 inBattle 而不是当前屏幕判断要回到哪一屏：转场中途 Screen 还是旧值。
+        IList<string> log = hud.LogLines; bool wasPaused = paused; hud.CancelTransition();
+        hud.BuildUI(); // 内部先退订再重搭，不会出现重复监听
+        BindShopAndGrids(); if (player != null) player.Rename(Loc.T(Loc.L.You)); if (enemy != null) enemy.Rename(EnemyName(round));
+        hud.SetReferences(player, enemy, combat, hud.PlayerGrid, hud.EnemyGrid);
+        hud.ConfigurePlayerGrid(player != null ? player.GetEquipmentGrid() : null);
+        hud.ConfigureEnemyGrid(enemy != null ? enemy.GetEquipmentGrid() : null); for (int i = 0; i < log.Count; i++) hud.AddLog(log[i]);
+        hud.SetRound(Mathf.Min(round, MaxRounds), MaxRounds); hud.SetGold(gold); hud.SetRecords(PauseRecordText()); hud.ShowDefaultTooltip();
+        if (onTitle) {
+            hud.ShowTitle(RunSave.HasSave, RunSave.PeekRound());
+        } else {
+            hud.HideTitle(); if (inBattle) hud.ShowBattleImmediate(); else hud.ShowPrepImmediate();
+            hud.SetBattleButton(Loc.T(inBattle ? Loc.L.InBattle : Loc.L.StartBattle), !inBattle);
+            hud.SetPhase(Loc.T(runOver ? (battleCleared ? Loc.L.PhaseCleared : Loc.L.PhaseDefeat) : inBattle ? Loc.L.PhaseBattle : Loc.L.PhasePrep),
+                runOver && !battleCleared ? UIFactory.Red : inBattle ? UIFactory.Red : UIFactory.Gold);
+            hud.SetBattleStatus(inBattle ? enemy.CharacterName : Loc.T(Loc.L.PrepStatus));
+            hud.SetTidyEnabled(!inBattle && !runOver); hud.Shop.SetLocked(inBattle); hud.PlayerGrid.SetInteractive(!inBattle && !runOver);
+            hud.SetSkipVisible(inBattle); if (paused) hud.SetPaused(true);
+        }
+        hud.RefreshAll(); hud.PlayerGrid.RefreshTiles(); hud.EnemyGrid.RefreshTiles(); hud.Shop.SetAffordable(gold);
     }
     // ------------------------------------------------------------ 数值
     private CharacterStats PlayerBaseStats() {
@@ -168,7 +224,7 @@ public class GameFlow : MonoBehaviour {
     private int RefreshCost => Mathf.Min(6, 2 + (round - 1) / 2);
     private void BeginGame(bool countRun = true) {
         hud.CancelTransition(); gold = 15; round = 1; inBattle = false; runOver = false; battleSpeed = 1; runStartedAt = Time.realtimeSinceStartup;
-        blessings.Clear(); pendingBlessing = null; runCombo = 0; runBestHit = 0f; runKills = 0; SetPausedState(false);
+        blessings.Clear(); pendingBlessing = null; runCombo = 0; runBestHit = 0f; runKills = 0; battleCleared = true; SetPausedState(false);
         if (countRun) RunRecords.BeginRun(); combat.StopCombat(); combat.ActionDelay = 0.55f; Time.timeScale = 1f;
         player.Configure(Loc.T(Loc.L.You), PlayerBaseStats(), true, 7); hud.ConfigurePlayerGrid(player.GetEquipmentGrid()); player.ResetCharacter();
         SpawnEnemy(round); RollOffers(); hud.SetTidyEnabled(true); hud.Shop.SetLocked(false); hud.PlayerGrid.SetInteractive(true);
@@ -207,7 +263,12 @@ public class GameFlow : MonoBehaviour {
     // 换货：冻结过就原样保留一轮，然后自动解冻。
     private void AdvanceOffers() {
         if (shopFrozen && offers.Count > 0) {
-            shopFrozen = false; hud.Shop.SetOffers(offers, RefreshCost); hud.Shop.SetFrozen(false); hud.Toast(Loc.T(Loc.L.ToastFrozen)); return;
+            // 冻结保留的是「货架」而不是「库存」：SetOffers 会把售罄状态清空，
+            // 不先把已售出的位号记下来再补回去，买过的格子会在下一轮白送一次。
+            List<int> sold = new List<int>(offers.Count);
+            for (int i = 0; i < offers.Count; i++) if (hud.Shop != null && hud.Shop.IsSold(i)) sold.Add(i);
+            shopFrozen = false; hud.Shop.SetOffers(offers, RefreshCost); if (sold.Count > 0) hud.Shop.MarkSold(sold);
+            hud.Shop.SetFrozen(false); hud.Toast(Loc.T(Loc.L.ToastFrozen)); return;
         }
         RollOffers();
     }
@@ -234,26 +295,29 @@ public class GameFlow : MonoBehaviour {
         RefreshEverything();
     }
     private void OnCombatEnded(CombatResult result) {
-        inBattle = false; hud.SetSkipVisible(false); if (result == null) return; hud.SetTidyEnabled(true); hud.Shop.SetLocked(false);
+        inBattle = false; hud.SetSkipVisible(false); if (result == null) return;
+        // 已经在标题界面了：这一局原样保留，不要在标题下结算
+        if (onTitle) return; hud.SetTidyEnabled(true); hud.Shop.SetLocked(false);
         hud.PlayerGrid.SetInteractive(true); if (result.maxCombo > runCombo) runCombo = result.maxCombo;
-        if (result.bestHit > runBestHit) runBestHit = result.bestHit; if (runCombo >= 20) SteamBridge.Unlock(Achievements.Combo20);
+        if (result.bestHit > runBestHit) runBestHit = result.bestHit; if (runCombo >= 20) AchievementState.Unlock(Achievements.Combo20);
         string banner, sub; System.Action afterTransition = null;
         if (result.isVictory) {
             GameAudio.Play(Sfx.Victory); runKills++; int reward = 4 + round * 2; gold += reward; hud.AddLog(Loc.T(Loc.L.LogRoundReward, reward));
             round++; banner = Loc.T(Loc.L.Victory);
             sub = "+" + reward;
-            SteamBridge.Unlock(Achievements.FirstWin);
+            AchievementState.Unlock(Achievements.FirstWin);
             if (round > MaxRounds) {
-                runOver = true; RunSave.Clear(); bool best = RunRecords.Submit(MaxRounds, true, runCombo, runBestHit, runKills); hud.SetGold(gold);
+                runOver = true; battleCleared = true; RunSave.Clear(); bool best = RunRecords.Submit(MaxRounds, true, runCombo, runBestHit, runKills); hud.SetGold(gold);
                 hud.SetPhase(Loc.T(Loc.L.PhaseCleared), UIFactory.Gold); hud.SetBattleButton(Loc.T(Loc.L.PhaseCleared), false);
                 banner = Loc.T(Loc.L.Cleared); sub = Loc.T(Loc.L.Victory); int finalGold = gold; CombatResult r = result;
                 afterTransition = () => {
-                    hud.SetOverlayStats(Mathf.RoundToInt(r.totalDamageDealt).ToString(),
-                        Mathf.RoundToInt(r.totalDamageTaken).ToString(), r.totalRounds.ToString());
                     hud.ShowOverlay(Loc.T(Loc.L.Cleared), Loc.T(Loc.L.GoldLabel) + " " + finalGold + RecapLine(),
                         RunFooter(true, best), Loc.T(Loc.L.PlayAgain), Restart, UIFactory.Gold);
+                    hud.SetOverlayStats(Mathf.RoundToInt(r.totalDamageDealt).ToString(),
+                        Mathf.RoundToInt(r.totalDamageTaken).ToString(), r.totalRounds.ToString());
                 };
-                SteamBridge.Unlock(Achievements.ClearRun); SteamBridge.Store(); RefreshEverything(); hud.ToPrep(banner, sub, afterTransition); return;
+                AchievementState.Unlock(Achievements.ClearRun); GameMusic.SetMood(false);
+                RefreshEverything(); hud.ToPrep(banner, sub, afterTransition); return;
             }
             SpawnEnemy(round); AdvanceOffers(); hud.SetRound(round, MaxRounds); hud.SetGold(gold);
             hud.SetPhase(Loc.T(Loc.L.PhasePrep), UIFactory.Gold);
@@ -261,14 +325,14 @@ public class GameFlow : MonoBehaviour {
             hud.SetBattleButton(Loc.T(Loc.L.StartBattle), true); hud.SetRecords(PauseRecordText()); SaveRun(); afterTransition = MaybeOfferBlessing;
             GameMusic.SetMood(false);
         } else {
-            GameAudio.Play(Sfx.Defeat); runOver = true; RunSave.Clear(); bool best = RunRecords.Submit(round, false, runCombo, runBestHit, runKills);
+            GameAudio.Play(Sfx.Defeat); runOver = true; battleCleared = false; RunSave.Clear(); bool best = RunRecords.Submit(round, false, runCombo, runBestHit, runKills);
             hud.SetPhase(Loc.T(Loc.L.PhaseDefeat), UIFactory.Red); hud.SetBattleButton(Loc.T(Loc.L.PlayAgain), true);
             banner = result.isDraw ? Loc.T(Loc.L.Draw) : Loc.T(Loc.L.Defeat); sub = Loc.T(Loc.L.ReachedRound, round); CombatResult r = result;
             afterTransition = () => {
-                hud.SetOverlayStats(Mathf.RoundToInt(r.totalDamageDealt).ToString(),
-                    Mathf.RoundToInt(r.totalDamageTaken).ToString(), r.totalRounds.ToString());
                 hud.ShowOverlay(result.isDraw ? Loc.T(Loc.L.Draw) : Loc.T(Loc.L.Defeat), Loc.T(Loc.L.ReachedRound, round) + RecapLine(),
                     RunFooter(false, best), Loc.T(Loc.L.PlayAgain), Restart, UIFactory.Red);
+                hud.SetOverlayStats(Mathf.RoundToInt(r.totalDamageDealt).ToString(),
+                    Mathf.RoundToInt(r.totalDamageTaken).ToString(), r.totalRounds.ToString());
             };
             GameMusic.SetMood(false);
         }
@@ -293,7 +357,11 @@ public class GameFlow : MonoBehaviour {
                Loc.T(Loc.L.BestRound) + " " + Mathf.Max(RunRecords.BestRound, round) + "　" +
                Loc.T(Loc.L.PhaseCleared) + " " + RunRecords.Clears + "　" + record;
     }
-    private void OnLogAdded(CombatLog log) { if (log != null) hud.AddLog(log.text); }
+    private void OnLogAdded(CombatLog log) {
+        if (log == null) return; hud.AddLog(log.text);
+        // 准备界面的日志框战斗中是被隐藏的，战斗界面另有自己的日志面板，两边都要写
+        if (inBattle && hud.Battle != null) hud.Battle.AppendLog(log.text);
+    }
     private void OnHit(Character target, float damage, bool crit) {
         bool onPlayer = target == player; hud.FloatDamage(onPlayer, damage, crit); hud.FlashSide(onPlayer, crit); hud.RefreshCharacter(target);
     }
@@ -304,7 +372,7 @@ public class GameFlow : MonoBehaviour {
         if (item == null) return;
         if (inBattle || runOver) { hud.Toast(Loc.T(Loc.L.ToastCannotSell)); return; }
         int price = Mathf.Max(1, item.data.sellPrice) * Mathf.Max(1, item.stackCount); gold += price; player.RecalculateStats(); hud.SetGold(gold);
-        hud.Toast(Loc.T(Loc.L.ToastSold, item.data.itemName, price)); hud.RefreshCharacter(player); GameAudio.Play(Sfx.Sell, 0.8f); SaveRun();
+        hud.Toast(Loc.T(Loc.L.ToastSold, item.data.LocalizedName, price)); hud.RefreshCharacter(player); GameAudio.Play(Sfx.Sell, 0.8f); SaveRun();
     }
     private void OnTidyClicked() {
         if (hud == null) return;
@@ -321,24 +389,28 @@ public class GameFlow : MonoBehaviour {
         }
     }
     // ------------------------------------------------------------ 引导 / 祝福
+    // 新手引导关闭即记为看过（写过就永不再弹）。
+    private void OnHelpClosed() {
+        if (!tutorialPending) return; tutorialPending = false; PlayerPrefs.SetInt(TutorialKey, 1); PlayerPrefs.Save();
+    }
     private void MaybeShowTutorial() {
         if (PlayerPrefs.GetInt(TutorialKey, 0) == 1) return; tutorialPending = true;
         hud.ShowHelp(Loc.T(Loc.L.TutorialTitle), Loc.T(Loc.L.HelpBody), Loc.T(Loc.L.TutorialStart), Loc.T(Loc.L.TutorialFooter));
-    }
-    private void OnHelpClosed() {
-        if (!tutorialPending) return; tutorialPending = false; PlayerPrefs.SetInt(TutorialKey, 1); PlayerPrefs.Save();
     }
     private void ShowHelpPanel() {
         hud.ShowHelp(Loc.T(Loc.L.HelpTitle), Loc.T(Loc.L.HelpBody), Loc.T(Loc.L.Confirm), Loc.T(Loc.L.HelpFooter));
     }
     private void OnSkipClicked() {
-        if (combat == null || !combat.IsInCombat) return; combat.SkipToEnd(); hud.SetBattleStatus(Loc.T(Loc.L.BattleSkipDone));
+        if (combat == null || !combat.IsInCombat) return;
+        // 先写「已跳过」再结算：SkipToEnd 是同步跑完并触发战斗结束的，
+        // 写作顺序反了会把下一回合的对手情报盖掉。
+        hud.SetBattleStatus(Loc.T(Loc.L.BattleSkipDone)); combat.SkipToEnd();
     }
     private void OnGridMessage(string message) {
         if (!string.IsNullOrEmpty(message) && hud != null) hud.Toast(message);
     }
     private void MaybeOfferBlessing() {
-        if (hud == null || hud.Choices == null || runOver || round > MaxRounds) return; if (Random.value > Blessings.Chance) return;
+        if (hud == null || hud.Choices == null || runOver || round > MaxRounds) return; if (UnityEngine.Random.value > Blessings.Chance) return;
         pendingBlessing = Blessings.PickThree(null);
         hud.ShowChoices(Loc.T(Loc.L.BlessingTitle), Loc.T(Loc.L.BlessingBody, round - 1), pendingBlessing);
     }
@@ -361,12 +433,14 @@ public class GameFlow : MonoBehaviour {
     }
     // ------------------------------------------------------------ 存档
     private void SaveRun() {
-        if (runOver || onTitle || player == null || player.GetEquipmentGrid() == null) {
+        // 标题界面不代表磁盘状态：直接返回，千万别 Clear()——否则一进标题就把存档删了
+        if (onTitle) return;
+        if (runOver || player == null || player.GetEquipmentGrid() == null) {
             RunSave.Clear(); return;
         }
         SavedRun data = new SavedRun {
             round = Mathf.Clamp(round, 1, MaxRounds), gold = gold, speed = battleSpeed, runCombo = runCombo, runBestHit = runBestHit,
-            runKills = runKills, shopFrozen = shopFrozen, language = (int)GameSettings.Current.language
+            runKills = runKills, shopFrozen = shopFrozen
         };
         InventoryGrid grid = player.GetEquipmentGrid(); List<Item> items = grid.GetAllItems();
         for (int i = 0; i < items.Count; i++) {
@@ -379,7 +453,19 @@ public class GameFlow : MonoBehaviour {
             if (offers[i] == null) continue; data.offers.Add(offers[i].id);
             if (hud.Shop != null && hud.Shop.IsSold(i)) data.soldOffers.Add(data.offers.Count - 1);
         }
-        data.hasOffers = data.offers.Count > 0; for (int i = 0; i < blessings.Count; i++) data.blessings.Add(blessings[i]); RunSave.Save(data);
+        // 对手装备也存下来：不存的话读档会重新随机一个对手，可以反复刷到软柿子
+        InventoryGrid foeBag = enemy != null ? enemy.GetEquipmentGrid() : null;
+        if (foeBag != null) {
+            List<Item> foes = foeBag.GetAllItems();
+            for (int i = 0; i < foes.Count; i++) {
+                int ex, ey; if (!foeBag.TryGetOrigin(foes[i], out ex, out ey)) continue;
+                data.enemyItems.Add(new SavedItem { id = foes[i].data.id, x = ex, y = ey, stack = foes[i].stackCount, rotated = foes[i].isRotated });
+            }
+        }
+        // 待选的三选一祝福也要落盘，否则「打赢→退出」会白白丢一次成长
+        data.hasPendingBlessing = pendingBlessing != null && pendingBlessing.Count > 0;
+        if (data.hasPendingBlessing) data.pendingBlessing.AddRange(pendingBlessing);
+        for (int i = 0; i < blessings.Count; i++) data.blessings.Add(blessings[i]); RunSave.Save(data);
     }
     private void RestoreRun(SavedRun data) {
         if (data == null) { BeginGame(); return; }
@@ -401,7 +487,17 @@ public class GameFlow : MonoBehaviour {
             }
         }
         player.RecalculateStats(); player.ResetCharacter(); SpawnEnemy(round);
-        if (data.hasOffers && data.offers != null && data.offers.Count > 0) {
+        // 用存档里的敌方装备重建，而不是重新随机
+        if (data.enemyItems != null && enemy != null) {
+            InventoryGrid foeBag = enemy.GetEquipmentGrid(); foeBag.Clear();
+            for (int i = 0; i < data.enemyItems.Count; i++) {
+                SavedItem savedFoe = data.enemyItems[i]; Item foeItem = ItemFactory.CreateItemById(savedFoe.id);
+                if (foeItem == null) continue; foeItem.stackCount = Mathf.Clamp(savedFoe.stack, 1, foeItem.MaxStack);
+                foeBag.Place(foeItem, savedFoe.x, savedFoe.y, savedFoe.rotated);
+            }
+            enemy.RecalculateStats(); enemy.ResetCharacter(); if (hud.EnemyGrid != null) hud.EnemyGrid.RefreshTiles();
+        }
+        if (data.offers != null && data.offers.Count > 0) {
             offers.Clear();
             for (int i = 0; i < data.offers.Count; i++) {
                 ItemData offer = ItemFactory.GetData(data.offers[i]); if (offer != null) offers.Add(offer);
@@ -418,6 +514,11 @@ public class GameFlow : MonoBehaviour {
         hud.ShowDefaultTooltip(); hud.ClearLog(); hud.AddLog(Loc.T(Loc.L.LogResumed, round, MaxRounds));
         if (blessings.Count > 0) hud.AddLog(Loc.T(Loc.L.BlessingsGained) + "：" + Blessings.Summarize(blessings));
         RefreshEverything(); hud.Toast(Loc.T(Loc.L.ToastResumed, round)); GameAudio.Play(Sfx.RoundStart);
+        // 存档里有待选祝福就把它弹回来
+        if (data.hasPendingBlessing && data.pendingBlessing != null && data.pendingBlessing.Count > 0) {
+            pendingBlessing = new List<int>(data.pendingBlessing);
+            hud.ShowChoices(Loc.T(Loc.L.BlessingTitle), Loc.T(Loc.L.BlessingBody, round - 1), pendingBlessing);
+        }
     }
     // ------------------------------------------------------------ 商店
     private bool CanAfford(int price) {
@@ -432,13 +533,13 @@ public class GameFlow : MonoBehaviour {
         for (int i = 0; i < bag.Count; i++) {
             int ox, oy; Item candidate = bag[i]; if (!candidate.CanMergeWith(item) || !grid.TryGetOrigin(candidate, out ox, out oy)) continue;
             if (!player.TryMergeAt(item, ox, oy)) continue; gold -= price; hud.SetGold(gold); hud.PlayerGrid.RefreshTiles();
-            hud.RefreshCharacter(player); hud.Toast(Loc.T(Loc.L.ToastBoughtMerged, data.itemName, candidate.data.itemName)); SaveRun(); return true;
+            hud.RefreshCharacter(player); hud.Toast(Loc.T(Loc.L.ToastBoughtMerged, data.LocalizedName, candidate.data.LocalizedName)); SaveRun(); return true;
         }
         if (!player.TryAutoEquip(item)) {
             hud.Toast(Loc.T(Loc.L.ToastNoSpace)); return false;
         }
         gold -= price; hud.SetGold(gold); hud.PlayerGrid.RefreshTiles(); hud.RefreshCharacter(player);
-        hud.Toast(Loc.T(Loc.L.ToastBought, data.itemName)); GameAudio.Play(Sfx.Buy, 0.8f); CheckBagAchievement(); SaveRun(); return true;
+        hud.Toast(Loc.T(Loc.L.ToastBought, data.LocalizedName)); GameAudio.Play(Sfx.Buy, 0.8f); CheckBagAchievement(); SaveRun(); return true;
     }
     // 拖拽购买：直接放进指定格子（或叠到同名物品上）。
     private bool TryPurchaseAt(ItemData data, int price, int x, int y, bool rotated) {
@@ -450,7 +551,7 @@ public class GameFlow : MonoBehaviour {
             hud.Toast(Loc.T(Loc.L.ToastRotateToFit)); return false;
         }
         gold -= price; hud.SetGold(gold); hud.PlayerGrid.RefreshTiles(); hud.RefreshCharacter(player);
-        hud.Toast(Loc.T(merged ? Loc.L.ToastBoughtUpgraded : Loc.L.ToastBought, data.itemName)); CheckBagAchievement(); SaveRun(); return true;
+        hud.Toast(Loc.T(merged ? Loc.L.ToastBoughtUpgraded : Loc.L.ToastBought, data.LocalizedName)); CheckBagAchievement(); SaveRun(); return true;
     }
     private bool TryRefreshShop(int cost) {
         if (inBattle) { hud.Toast(Loc.T(Loc.L.ToastCannotRefresh)); return false; }
@@ -458,18 +559,22 @@ public class GameFlow : MonoBehaviour {
         gold -= cost; RollOffers(); hud.SetGold(gold); SaveRun(); return true;
     }
     private void CheckBagAchievement() {
-        InventoryGrid bag = player.GetEquipmentGrid();
-        if (bag.GetUsagePercentage() >= 0.9f) SteamBridge.Unlock(Achievements.PerfectBackpack);
+        InventoryGrid bag = player.GetEquipmentGrid(); if (bag.GetUsagePercentage() >= 0.9f) AchievementState.Unlock(Achievements.PerfectBackpack);
         // 传奇成就看玩家自己有没有，不是看对手刷出了什么
         List<Item> items = bag.GetAllItems();
         for (int i = 0; i < items.Count; i++)
-            if (items[i].data.rarity == ItemRarity.Legendary) { SteamBridge.Unlock(Achievements.LegendaryFound); break; }
+            if (items[i].data.rarity == ItemRarity.Legendary) { AchievementState.Unlock(Achievements.LegendaryFound); break; }
     }
     // ------------------------------------------------------------ 暂停 / 倍速 / 静音
     public void TogglePause() {
         if (hud == null || onTitle) return;
-        if (hud.OverlayVisible || hud.ChoiceVisible || hud.HelpVisible || hud.CodexVisible || hud.SettingsVisible) return; SetPausedState(!paused);
-        GameMusic.SetPaused(paused); if (paused) SaveRun(); else GameAudio.Flush();
+        if (hud.OverlayVisible || hud.ChoiceVisible || hud.HelpVisible || hud.CodexVisible || hud.SettingsVisible || hud.AchievementsVisible) return;
+        SetPaused(!paused);
+    }
+    // 暂停的全部副作用收在一处：失焦自动暂停与手动暂停必须表现一致，
+    // 否则 alt-tab 出去音乐照放、当回合也没落盘，界面却写着「已暂停」。
+    private void SetPaused(bool value) {
+        SetPausedState(value); GameMusic.SetPaused(value); if (value) SaveRun(); else GameAudio.Flush();
     }
     private void SetPausedState(bool value) {
         paused = value; if (hud != null) hud.SetPaused(paused); Time.timeScale = paused ? 0f : battleSpeed;

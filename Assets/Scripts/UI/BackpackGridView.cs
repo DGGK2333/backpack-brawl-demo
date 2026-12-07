@@ -43,7 +43,6 @@ public class BackpackGridView : MonoBehaviour {
         model = grid; gridSize = size; cellSize = cell; interactive = canInteract; dragLayer = dragRoot; sellZone = sellTarget;
         if (isActiveAndEnabled) RefreshTiles();
     }
-    public void SetSellZone(RectTransform target) { sellZone = target; }
     // 只建格线、不建物品块（对手预览用）。
     public void BuildPreview(int size, float cell) {
         preview = true; gridSize = size; cellSize = cell; Build();
@@ -75,21 +74,15 @@ public class BackpackGridView : MonoBehaviour {
         for (int i = 0; i < items.Count; i++) {
             int ox, oy; if (!model.TryGetOrigin(items[i], out ox, out oy)) continue; CreateTile(items[i], ox, oy);
         }
-        RefreshCellTints();
     }
     private void CreateTile(Item item, int x, int y) {
         RectTransform rt = UIFactory.Node("Tile", tileRoot);
         ItemTile tile = rt.gameObject.AddComponent<ItemTile>(); float w = item.GetGridWidth() * cellSize, h = item.GetGridHeight() * cellSize;
         UIFactory.Place(rt, x * cellSize + 1f, (gridSize - y - item.GetGridHeight()) * cellSize + 1f, w - 2f, h - 2f);
-        tile.Bind(item, this, cellSize, CountAdjacentSame(item)); tiles.Add(tile); tileMap[item] = tile;
+        tile.Bind(item, this, SynergyCount(item)); tiles.Add(tile); tileMap[item] = tile;
     }
-    // 相邻同类数量，用于角标。
-    private int CountAdjacentSame(Item item) {
-        if (model == null) return 0; return model.GetSynergy(item).Total;
-    }
-    private void RefreshCellTints() {
-        // 格子底纹只区分奇偶，物品块自带底色，这里不需要额外处理
-    }
+    // 共鸣邻居数量（角标用）。
+    private int SynergyCount(Item item) { return model == null ? 0 : model.GetSynergy(item).Total; }
     public void HideHighlight() {
         if (highlightRoot == null) return; for (int i = highlightRoot.childCount - 1; i >= 0; i--) Kill(highlightRoot.GetChild(i));
         highlightCells.Clear();
@@ -112,17 +105,19 @@ public class BackpackGridView : MonoBehaviour {
         float px = local.x + root.rect.width * 0.5f, py = -local.y + root.rect.height * 0.5f;
         int gx = Mathf.FloorToInt(px / cellSize), gyTop = Mathf.FloorToInt(py / cellSize);
         // 抓到的是物品中段时，让物品左上角仍然落在指针格，避免整体偏出边界
-        gx = Mathf.Clamp(gx, 0, Mathf.Max(0, gridSize - 1)); gyTop = Mathf.Clamp(gyTop, 0, Mathf.Max(0, gridSize - 1)); modelX = gx;
+        gx = Mathf.Clamp(gx, 0, Mathf.Max(0, gridSize - w)); gyTop = Mathf.Clamp(gyTop, 0, Mathf.Max(0, gridSize - h)); modelX = gx;
         modelY = gridSize - gyTop - h; return true;
     }
     // 拖拽预览：算出落点、是否合法、是否可合成。
     public bool PreviewDrop(Item item, Vector2 screenPos, bool rotated) {
-        lastInside = false; lastValid = false; mergeTarget = null; HideHighlight(); SetSellZoneActive(false);
+        lastInside = false; lastValid = false; ClearMergeHighlight(); HideHighlight(); SetSellZoneActive(false);
         if (model == null || item == null) return false; overSell = IsOverSellZone(screenPos); SetSellZoneActive(overSell);
         int w = rotated ? item.data.gridHeight : item.data.gridWidth, h = rotated ? item.data.gridWidth : item.data.gridHeight; int gx, gy;
         if (!TryGetCellAt(screenPos, w, h, out gx, out gy)) return false; lastInside = true; lastX = gx; lastY = gy;
         // 落在同名物品上优先判合成
-        Item under = model.GetItem(gx, gridSize - gy - 1);
+        // gy 已经是模型坐标里的底行，指针所在格是顶行 gy + h - 1。
+        // 之前这里又翻了一次屏幕行：拖到同名物品上几乎合不了，偶尔还会合到镜像位置。
+        Item under = model.GetItem(gx, gy + h - 1);
         if (under != null && under != item && under.CanMergeWith(item)) {
             mergeTarget = under; lastValid = true; int ox, oy; model.TryGetOrigin(under, out ox, out oy);
             PaintHighlight(ox, gridSize - oy - under.GetGridHeight(), under.GetGridWidth(), under.GetGridHeight(), MergeTint);
@@ -145,9 +140,7 @@ public class BackpackGridView : MonoBehaviour {
         if (mergeTarget != null) {
             Item target = mergeTarget; mergeTarget = null; int ox, oy; if (!model.TryGetOrigin(target, out ox, out oy)) return false;
             if (!target.CanMergeWith(item)) return false; target.Absorb(item);
-            if (model.TryGetOrigin(item, out ox, out oy)) { }
-            model.RemoveItem(item); Changed?.Invoke(); if (Message != null) Message(Loc.T(Loc.L.ToastBoughtUpgraded, item.data.itemName));
-            return true;
+            model.RemoveItem(item); Changed?.Invoke(); if (Message != null) Message(Loc.T(Loc.L.ToastMerged, item.data.LocalizedName)); return true;
         }
         if (!lastValid) return false; if (!model.Move(item, lastX, lastY, rotated)) return false; Changed?.Invoke(); return true;
     }
@@ -155,10 +148,19 @@ public class BackpackGridView : MonoBehaviour {
     public bool PreviewDropPreview(Vector2 screenPos, bool rotated, ItemData data) {
         if (data == null) return false; Item probe = new Item(data); return PreviewDrop(probe, screenPos, rotated);
     }
+    // 把上一次的合成高亮撤掉。物品被合掉之后 tileMap 里已经没它了，所以要先判空。
+    private void ClearMergeHighlight() {
+        if (mergeTarget != null && tileMap.ContainsKey(mergeTarget)) tileMap[mergeTarget].SetMergeState(false); mergeTarget = null;
+    }
     // 清掉预览高亮与落点状态（商店拖拽结束时调用）。
     public void ClearPreview() {
-        HideHighlight(); SetSellZoneActive(false); lastInside = false; lastValid = false; lastX = lastY = int.MinValue; mergeTarget = null;
-        overSell = false;
+        ClearMergeHighlight(); HideHighlight(); SetSellZoneActive(false); lastInside = false; lastValid = false;
+        lastX = lastY = int.MinValue; overSell = false;
+    }
+    // 落点以幽灵图左上角为准：指针是抓取点，不一定在左上角，直接用指针会把预览整体偏半格。
+    private Vector2 GhostAnchor(Vector2 pointer) {
+        if (ghost == null) return pointer; RectTransform rt = ghost.Rect; if (rt == null) return pointer;
+        Vector3 corner = rt.TransformPoint(new Vector3(rt.rect.xMin, rt.rect.yMax, 0f)); return RectTransformUtility.WorldToScreenPoint(null, corner);
     }
     public bool IsOverSellZone(Vector2 screenPos) {
         return sellZone != null && RectTransformUtility.RectangleContainsScreenPoint(sellZone, screenPos, null);
@@ -184,7 +186,7 @@ public class BackpackGridView : MonoBehaviour {
     }
     public void UpdateDrag(PointerEventData eventData) {
         if (!draggingActive || ghost == null) return; ghost.Follow(eventData.position, grabOffset);
-        PreviewDrop(dragItem, eventData.position, dragRotated);
+        PreviewDrop(dragItem, GhostAnchor(eventData.position), dragRotated);
     }
     private void Update() {
         // StandaloneInputModule 只在指针真的移动的帧发 OnDrag，
@@ -192,12 +194,12 @@ public class BackpackGridView : MonoBehaviour {
         if (!draggingActive || dragItem == null) return;
         if (Input.GetKeyDown(KeyCode.R) || Input.GetMouseButtonDown(1)) {
             dragRotated = !dragRotated; ghost.Apply(dragItem.data, dragRotated, cellSize); GameAudio.Play(Sfx.Rotate, 0.7f);
-            PreviewDrop(dragItem, Input.mousePosition, dragRotated);
+            PreviewDrop(dragItem, GhostAnchor(Input.mousePosition), dragRotated);
         }
     }
     public void EndDrag(ItemTile tile, PointerEventData eventData) {
         if (!draggingActive || dragItem == null) { CancelDrag(); return; }
-        Item moving = dragItem; bool rotated = dragRotated; PreviewDrop(moving, eventData.position, rotated);
+        Item moving = dragItem; bool rotated = dragRotated; PreviewDrop(moving, GhostAnchor(eventData.position), rotated);
         bool handled = CommitDrop(moving, rotated); if (!handled && lastInside && !overSell) ReportDropFailure(moving); FinishDrag(); RefreshTiles();
         if (Changed != null) Changed();
     }

@@ -16,9 +16,8 @@ public class ShopCardInput : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         if (panel == null || !panel.CanDrag(index)) return; if (panel.PlayerGrid == null || panel.DragLayer == null) return;
         ItemData data = panel.CurrentData(index); if (data == null) return; dragging = true; rotated = false;
         grabOffset = panel.GrabLocal(index, eventData.position); ghost = DragGhost.Create(panel.DragLayer, data, panel.Cell);
-        ghost.Apply(data, rotated, panel.Cell); waterSound();
+        ghost.Apply(data, rotated, panel.Cell); GameAudio.Play(Sfx.Place, 0.45f);
     }
-    private void waterSound() { GameAudio.Play(Sfx.Place, 0.45f); }
     public void OnDrag(PointerEventData eventData) {
         if (!dragging || ghost == null || panel.PlayerGrid == null) return; ghost.Follow(eventData.position, grabOffset);
         panel.PlayerGrid.PreviewDropPreview(eventData.position, rotated, panel.CurrentData(index));
@@ -39,6 +38,12 @@ public class ShopCardInput : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         if (data == null) { grid.ClearPreview(); return; }
         grid.PreviewDropPreview(eventData.position, rotated, data); bool inside = grid.HasValidDrop; int x = grid.PreviewX, y = grid.PreviewY;
         grid.ClearPreview(); if (!inside) return; panel.PurchaseAt(index, x, y, rotated);
+    }
+    // 暂停 / 弹层打开时强制收掉拖拽（否则暂停中松手仍会买到东西）
+    public void CancelDrag() {
+        if (!dragging) return; dragging = false;
+        if (ghost != null) { ghost.Dispose(); ghost = null; }
+        if (panel != null && panel.PlayerGrid != null) panel.PlayerGrid.ClearPreview();
     }
     private void OnDisable() {
         if (dragging) {

@@ -1,0 +1,7 @@
+"steam_autocloud.vdf"
+{
+	"root"		"WinAppDataLocalLow"
+	"path"		"BackpackBrawl/BackpackBrawl"
+	"pattern"	"*.json"
+	"recursive"		"1"
+}

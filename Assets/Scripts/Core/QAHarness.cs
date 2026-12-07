@@ -246,7 +246,8 @@ public class QALayoutAudit : MonoBehaviour {
             if (hits.Count == 0 || hits[0].gameObject.transform.IsChildOf(rt)) continue;
             // 模态遮罩挡住的按钮是有意为之（弹层开着时本来就不该点），不算问题
             string blocker = hits[0].gameObject.name;
-            if (blocker == "Dim" || blocker == "Overlay" || blocker == "PauseLayer" || blocker == "Scrim") continue;
+            // HitPlane 是弹层内部的透明命中板（滚动区等），同样是有意遮挡
+            if (blocker == "Dim" || blocker == "Overlay" || blocker == "PauseLayer" || blocker == "Scrim" || blocker == "HitPlane") continue;
             issues.Add("按钮被遮挡: " + Path(rt) + " → " + blocker);
         }
         pass++;

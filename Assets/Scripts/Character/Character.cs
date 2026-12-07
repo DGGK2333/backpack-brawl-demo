@@ -68,6 +68,9 @@ public class Character : MonoBehaviour {
     public void Configure(string name, CharacterStats newBaseStats, bool player, int gridSize = 7) {
         characterName = name; baseStats = newBaseStats; isPlayer = player; Init(gridSize);
     }
+    // 只改名字（换语言用）。Configure 会重建背包与属性，切语言时绝不能走那条路：
+    // 那会把玩家的整包装备和一局的祝福一起清空。
+    public void Rename(string name) { characterName = name; }
     private void Init(int gridSize = 7) {
         stats = baseStats != null ? baseStats.Clone() : new CharacterStats(); equipment = new InventoryGrid(gridSize, gridSize); RecalculateStats();
         stats.ResetHealth();

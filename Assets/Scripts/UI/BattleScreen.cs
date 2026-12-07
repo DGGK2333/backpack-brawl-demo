@@ -17,6 +17,7 @@ public class BattleScreen : MonoBehaviour {
     private readonly List<WeaponCard> playerCards = new List<WeaponCard>(8);
     private readonly List<WeaponCard> enemyCards = new List<WeaponCard>(8);
     private readonly List<string> logLines = new List<string>(MaxLogLines);
+    private static readonly List<string> statusParts = new List<string>(4);
     private CombatManager combat;
     private Character playerChar, enemyChar;
     public Image PlayerHpBar => playerHpFill;
@@ -27,8 +28,7 @@ public class BattleScreen : MonoBehaviour {
     private class WeaponCard {
         public RectTransform Root;
         public Image Frame, Fill;
-        public TextMeshProUGUI Name, Count;
-        public float Flash;
+        public TextMeshProUGUI Name;
     }
     public void Build(RectTransform host) {
         root = UIFactory.Node("BattleScreen", host);
@@ -53,17 +53,18 @@ public class BattleScreen : MonoBehaviour {
         UIFactory.Place(name.rectTransform, UIFactory.S6 + UIFactory.S3, UIFactory.S2, 280f, 28f);
         name.verticalAlignment = VerticalAlignmentOptions.Middle; TextMeshProUGUI hpLabel;
         Image hp = UIFactory.Bar(t, "Hp", accent, UIFactory.S5, 44f, 400f - UIFactory.S6 - UIFactory.S4, 26f, out hpLabel);
-        RectTransform hr = hp.transform.parent.GetComponent<RectTransform>(); hr.TopStretch(UIFactory.S5, UIFactory.S4, 44f, 116f);
+        // 高度必须传条本身的高度：传成底边会让血条与体力条互相压住 82px
+        RectTransform hr = hp.transform.parent.GetComponent<RectTransform>(); hr.TopStretch(UIFactory.S5, UIFactory.S4, 44f, 26f);
         hpLabel.fontSize = 13f; TextMeshProUGUI stamLabel;
         Image stam = UIFactory.Bar(t, "Stamina", UIFactory.Blue, UIFactory.S5, 80f, 400f - UIFactory.S6 - UIFactory.S4, 12f, out stamLabel);
-        RectTransform sr = stam.transform.parent.GetComponent<RectTransform>(); sr.TopStretch(UIFactory.S5, UIFactory.S4, 78f, 166f);
+        RectTransform sr = stam.transform.parent.GetComponent<RectTransform>(); sr.TopStretch(UIFactory.S5, UIFactory.S4, 76f, 12f);
         stamLabel.text = "";
         TextMeshProUGUI stats = UIFactory.Text(t, "Stats", "", 11f, UIFactory.TextFaint, TextAlignmentOptions.Left);
-        RectTransform st = stats.rectTransform; st.TopStretch(UIFactory.S5, UIFactory.S4, 90f, 198f);
+        RectTransform st = stats.rectTransform; st.TopStretch(UIFactory.S5, UIFactory.S4, 96f, 16f);
         TextMeshProUGUI status = UIFactory.Text(t, "Status", "", 11f, UIFactory.TextSoft, TextAlignmentOptions.Left);
-        RectTransform str = status.rectTransform; str.TopStretch(UIFactory.S5, UIFactory.S4, 110f, 238f);
+        RectTransform str = status.rectTransform; str.TopStretch(UIFactory.S5, UIFactory.S4, 114f, 16f);
         UIFactory.Divider(t, "Divider", 134f, UIFactory.S4);
-        UIFactory.SectionTitle(t, "RackCaption", Loc.T(Loc.L.Speed), 142f);
+        UIFactory.SectionTitle(t, "RackCaption", Loc.T(Loc.L.TypeWeapon), 142f);
         List<WeaponCard> cards = isPlayer ? playerCards : enemyCards;
         RectTransform rack = UIFactory.Node("Rack", t);
         RectTransform rackRt = rack; rackRt.FillIn(UIFactory.S5, 166f, UIFactory.S4, UIFactory.S4);
@@ -85,8 +86,6 @@ public class BattleScreen : MonoBehaviour {
         c.Frame = frame;
         c.Name = UIFactory.Label(rt, "Name", "", 12f, UIFactory.TextMain, UIFactory.S3, 3f, 240f, 18f, TextAlignmentOptions.Left, FontStyles.Bold);
         c.Name.overflowMode = TextOverflowModes.Ellipsis;
-        c.Count = UIFactory.Text(rt, "Count", "", 11f, UIFactory.TextFaint, TextAlignmentOptions.Right);
-        UIFactory.PlaceRight(c.Count.rectTransform, UIFactory.S3, 3f, 80f, 18f); c.Count.verticalAlignment = VerticalAlignmentOptions.Middle;
         Image bg = UIFactory.Solid(rt, "Track", UIFactory.L(0f, 0f, 0f, 0.42f));
         RectTransform tr = bg.rectTransform; tr.anchorMin = new Vector2(0f, 0f); tr.anchorMax = new Vector2(1f, 0f); tr.pivot = new Vector2(0.5f, 0f);
         tr.offsetMin = new Vector2(UIFactory.S3, UIFactory.S1 + 3f); tr.offsetMax = new Vector2(-UIFactory.S3, UIFactory.S1 + 11f);
@@ -119,11 +118,7 @@ public class BattleScreen : MonoBehaviour {
     }
     // ------------------------------------------------------------ 外部接口
     public void SetReferences(Character playerCharacter, Character enemyCharacter, CombatManager combatManager) {
-        playerChar = playerCharacter; enemyChar = enemyCharacter; if (combat != null) combat.OnSlotFired -= OnSlotFired; combat = combatManager;
-        if (combat != null) combat.OnSlotFired += OnSlotFired;
-    }
-    private void OnDestroy() {
-        if (combat != null) combat.OnSlotFired -= OnSlotFired;
+        playerChar = playerCharacter; enemyChar = enemyCharacter; combat = combatManager;
     }
     public void SetSkipInteractable(bool value) { if (skipButton != null) skipButton.interactable = value; }
     public void FocusDefault() { UIFocus.Select(skipButton != null && skipButton.gameObject.activeSelf ? skipButton : null); }
@@ -144,9 +139,7 @@ public class BattleScreen : MonoBehaviour {
         if (rack == null || unit == null) return; int n = 0;
         for (int i = 0; i < unit.Slots.Count && n < cards.Count; i++) {
             CombatSlot slot = unit.Slots[i]; if (slot == null) continue; WeaponCard c = cards[n]; c.Root.gameObject.SetActive(true);
-            c.Name.text = slot.Name;
-            c.Count.text = "";
-            c.Fill.color = slot.IsWeapon ? UIFactory.Gold : UIFactory.Blue; c.Fill.fillAmount = slot.Progress; c.Flash = 0f; n++;
+            c.Name.text = slot.Name; c.Fill.color = slot.IsWeapon ? UIFactory.Gold : UIFactory.Blue; c.Fill.fillAmount = slot.Progress; n++;
         }
         for (int i = n; i < cards.Count; i++) cards[i].Root.gameObject.SetActive(false);
     }
@@ -186,21 +179,18 @@ public class BattleScreen : MonoBehaviour {
                            (s.shield > 0.5f ? "  <color=" + UIFactory.HexBlue + ">+" + Mathf.RoundToInt(s.shield) + "</color>" : "");
         if (stamFill != null) stamFill.fillAmount = Mathf.Clamp01(unit.Stamina / Mathf.Max(1f, unit.MaxStamina));
         if (status != null) {
-            List<string> parts = new List<string>(4);
+            // 复用同一份列表：这是每帧都跑的路径，别每帧分配两次
+            List<string> parts = statusParts; parts.Clear();
             if (unit.Poison > 0.5f) parts.Add("<color=#7BF3A4>" + Loc.T(Loc.L.StatusPoison) + " " + Mathf.RoundToInt(unit.Poison) + "</color>");
             if (unit.Bleed > 0.5f) parts.Add("<color=#FF8080>" + Loc.T(Loc.L.StatusBleed) + " " + Mathf.RoundToInt(unit.Bleed) + "</color>");
             if (unit.Burn > 0.5f) parts.Add("<color=#FFA45C>" + Loc.T(Loc.L.StatusBurn) + " " + Mathf.RoundToInt(unit.Burn) + "</color>");
             if (unit.Block > 0.5f) parts.Add("<color=#8FD3FF>" + Loc.T(Loc.L.StatusBlock) + " " + Mathf.RoundToInt(unit.Block) + "</color>");
-            status.text = string.Join("　", parts.ToArray());
+            status.text = parts.Count == 0 ? "" : string.Join("　", parts);
         }
         if (statsLine != null)
             statsLine.text = Loc.T(Loc.L.StatAttack) + " " + Mathf.RoundToInt(s.GetFinalAttack()) +
                              "　" + Loc.T(Loc.L.StatDefense) + " " + Mathf.RoundToInt(s.GetFinalDefense()) +
                              "　" + Loc.T(Loc.L.StatSpeed) + " " + s.GetFinalAttackSpeed().ToString("0.00");
-    }
-    private void OnSlotFired(BattleUnit owner, CombatSlot slot) {
-        // 出手音效已经在 BattleSim 里播过；这里只做视觉反馈
-        if (root == null || !root.gameObject.activeSelf) return;
     }
     public void Shake(bool onPlayerSide, bool crit) {
         Image panel = onPlayerSide ? playerPanel : enemyPanel; if (panel == null) return;

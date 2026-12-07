@@ -8,7 +8,6 @@ public class ItemTile : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     private BackpackGridView owner;
     private Image frame, icon, glow, badge, synergy;
     private TextMeshProUGUI stackLabel, synergyLabel;
-    private float cell = 60f;
     private bool hovering;
     public Item Item { get; private set; }
     public RectTransform Rect => (RectTransform)transform;
@@ -36,8 +35,8 @@ public class ItemTile : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         UIFactory.Stretch(synergyLabel.rectTransform); synergyLabel.verticalAlignment = VerticalAlignmentOptions.Middle; frame.color = UIFactory.Card;
         frame.sprite = UIFactory.PanelSmSprite;
     }
-    public void Bind(Item newItem, BackpackGridView newOwner, float cellSize, int synergyCount = 0) {
-        EnsureBuilt(); owner = newOwner; Item = newItem; cell = cellSize; ItemData d = newItem != null ? newItem.data : null;
+    public void Bind(Item newItem, BackpackGridView newOwner, int synergyCount = 0) {
+        EnsureBuilt(); owner = newOwner; Item = newItem; ItemData d = newItem != null ? newItem.data : null;
         icon.sprite = d != null ? ItemArt.Get(d) : null; icon.enabled = icon.sprite != null; icon.color = Color.white; RefreshFrame();
         ApplyBadges(synergyCount); SetVisualState(false); SetSynergyState(false); SetMergeState(false);
         SetIconRotation(newItem != null && newItem.isRotated);
@@ -56,8 +55,8 @@ public class ItemTile : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     public void SetIconRotation(bool rotated) {
         if (icon == null) return; icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rotated ? -90f : 0f);
         // 1×N 的物品旋转后长宽互换，图标框也要跟着换，不然会缩成一条
-        bool swap = rotated; RectTransform ir = icon.rectTransform; ir.anchorMin = swap ? new Vector2(0.08f, 0.08f) : new Vector2(0.08f, 0.08f);
-        ir.anchorMax = swap ? new Vector2(0.92f, 0.92f) : new Vector2(0.92f, 0.92f); ir.offsetMin = Vector2.zero; ir.offsetMax = Vector2.zero;
+        RectTransform ir = icon.rectTransform; ir.anchorMin = new Vector2(0.08f, 0.08f);
+        ir.anchorMax = new Vector2(0.92f, 0.92f); ir.offsetMin = Vector2.zero; ir.offsetMax = Vector2.zero;
     }
     public void SetVisualState(bool value) {
         hovering = value; if (frame == null) return; frame.color = value ? UIFactory.CardHover : UIFactory.Card;
@@ -68,8 +67,14 @@ public class ItemTile : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         glow.color = value ? UIFactory.A(UIFactory.Gold, 0.30f) : UIFactory.A(rarity, 0.10f);
         if (frame != null) frame.color = value ? UIFactory.Lit(UIFactory.Card, 0.10f) : (hovering ? UIFactory.CardHover : UIFactory.Card);
     }
+    // value=false 必须真的把高亮撤掉：以前这里只在 true 时上色，
+    // 于是从同名物品上拖走之后，那一格的金色合成提示会一直亮到下次整表刷新。
     public void SetMergeState(bool value) {
-        if (glow == null) return; if (value) glow.color = UIFactory.A(UIFactory.Gold, 0.42f);
+        if (glow == null) return;
+        if (value) { glow.color = UIFactory.A(UIFactory.Gold, 0.42f); return; }
+        Color rarity = Item != null && Item.data != null ? UIFactory.RarityColor(Item.data.rarity) : UIFactory.TextMuted;
+        bool common = Item == null || Item.data == null || Item.data.rarity == ItemRarity.Common;
+        glow.color = UIFactory.A(rarity, common ? 0.06f : 0.13f);
     }
     // ------------------------------------------------------------ 交互
     public void OnBeginDrag(PointerEventData eventData) { if (owner != null) owner.BeginDrag(this, eventData); }

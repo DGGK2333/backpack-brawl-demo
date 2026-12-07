@@ -11,7 +11,7 @@ public class CombatSlot {
     public int FiredCount;
     // 刚出手时置 1，随时间衰减。界面拿它做「抖一下 + 闪光」。
     public float Flash;
-    public string Name => Item != null && Item.data != null ? Item.data.itemName : "空手";
+    public string Name => Item != null && Item.data != null ? Item.data.LocalizedName : Loc.T(Loc.L.Unarmed);
     public float Progress => Mathf.Clamp01(Charge);
     public bool Ready => Charge >= 1f;
     public ItemData Data => Item != null ? Item.data : null;
@@ -37,7 +37,7 @@ public class BattleUnit {
     public static ItemData FistData() {
         if (fistData == null) {
             fistData = new ItemData {
-                id = -1, itemName = "空手", itemType = ItemType.Weapon, rarity = ItemRarity.Common, cooldown = 1.5f, swings = 1, staminaCost = 4f,
+                id = -1, itemName = "空手", nameEn = "Unarmed", itemType = ItemType.Weapon, rarity = ItemRarity.Common, cooldown = 1.5f, swings = 1, staminaCost = 4f,
                 maxStack = 1, price = 0
             };
         }
@@ -212,7 +212,8 @@ public class BattleSim {
         float perHit = stats.GetFinalAttack() * share; Rounds++; if (OnSlotFired != null) OnSlotFired(attacker, slot);
         bool playerAttacking = attacker == Player; int hits = Mathf.Max(1, d.swings);
         for (int h = 0; h < hits; h++) {
-            if (!defender.IsAlive) break; bool crit = UnityEngine.Random.value < stats.GetFinalCritChance();
+            // 攻击者可能被上一段的荆棘反伤打死，死人不该继续出手（否则会出现「尸体打出伤害」和莫名平局）
+            if (!defender.IsAlive || !attacker.IsAlive) break; bool crit = UnityEngine.Random.value < stats.GetFinalCritChance();
             float raw = perHit * DamageScale * (crit ? stats.GetFinalCritDamage() : 1f); HitResult r = defender.Owner.ReceiveHit(raw, crit);
             if (r.dodged) {
                 if (playerAttacking) combo = 0; if (!silent) GameAudio.Play(Sfx.Dodge, 0.7f);
@@ -242,6 +243,7 @@ public class BattleSim {
             float thorns = defender.Stats != null ? defender.Stats.thorns : 0f;
             if (thorns > 0.01f) {
                 attacker.Owner.TakePureDamage(thorns); if (OnDamageDealt != null) OnDamageDealt(attacker.Owner, thorns, false);
+                if (!attacker.IsAlive) break;
             }
         }
     }

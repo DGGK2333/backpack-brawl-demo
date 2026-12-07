@@ -8,6 +8,8 @@ public enum DamageRider { None = 0, Poison = 1, Bleed = 2, Burn = 3 }
 public class ItemData {
     public int id;
     public string itemName;
+    // 英文名（与 itemName 成对出现）。空则回落到中文名，永不为 null。
+    public string nameEn;
     public ItemType itemType;
     public ItemRarity rarity;
     public int gridWidth = 1, gridHeight = 1;
@@ -25,6 +27,8 @@ public class ItemData {
     public bool IsWeapon => itemType == ItemType.Weapon;
     public bool IsPeriodic => triggerInterval > 0.01f;
     public string TypeName => Loc.T(Loc.L.TypeWeapon + (int)itemType);
+    // 界面只准读这两个属性：直接读 itemName 会让英文构建里出现一整屏中文。
+    public string LocalizedName => Loc.Current == Lang.En && !string.IsNullOrEmpty(nameEn) ? nameEn : itemName;
     public DamageRider Rider {
         get {
             if (poison > 0f) return DamageRider.Poison; if (bleed > 0f) return DamageRider.Bleed; if (burn > 0f) return DamageRider.Burn;
@@ -88,7 +92,7 @@ public class Item {
     public ItemData GetModifiedData() {
         int n = stackCount; ItemData d = data;
         return new ItemData {
-            id = d.id, itemName = d.itemName, itemType = d.itemType, rarity = d.rarity, gridWidth = d.gridWidth, gridHeight = d.gridHeight,
+            id = d.id, itemName = d.itemName, nameEn = d.nameEn, itemType = d.itemType, rarity = d.rarity, gridWidth = d.gridWidth, gridHeight = d.gridHeight,
             description = d.description, icon = d.icon, attackBonus = d.attackBonus * n, defenseBonus = d.defenseBonus * n,
             healthBonus = d.healthBonus * n, attackSpeedBonus = d.attackSpeedBonus * n, critChanceBonus = d.critChanceBonus * n,
             critDamageBonus = d.critDamageBonus * n, dodgeChanceBonus = d.dodgeChanceBonus * n, price = d.price, goldValue = d.goldValue,
@@ -99,7 +103,7 @@ public class Item {
             stamina = d.stamina * n
         };
     }
-    public override string ToString() { return data.itemName + " x" + stackCount; }
+    public override string ToString() { return data.LocalizedName + " x" + stackCount; }
 }
 // 物品数据库：40 件装备的静态表 + 按稀有度分层的加权抽取。
 public static class ItemFactory {
@@ -108,50 +112,50 @@ public static class ItemFactory {
     public static void InitializeItemDatabase() {
         if (initialized) return; db.Clear();
         // 武器
-        Add(1001, "铁剑", ItemType.Weapon, ItemRarity.Common, 1, 2, 3, attackBonus: 5, goldValue: 100, cooldown: 2.0f);
-        Add(1002, "钢剑", ItemType.Weapon, ItemRarity.Uncommon, 1, 2, 6, attackBonus: 9, critChanceBonus: 0.05f, goldValue: 220, cooldown: 2.1f);
-        Add(1003, "魔剑", ItemType.Weapon, ItemRarity.Rare, 1, 2, 10, attackBonus: 16, critDamageBonus: 0.40f, goldValue: 420, cooldown: 2.4f, burn: 1f);
-        Add(1004, "匕首", ItemType.Weapon, ItemRarity.Common, 1, 1, 3, attackBonus: 4, attackSpeedBonus: 0.30f, goldValue: 90, cooldown: 1.3f);
-        Add(1005, "战斧", ItemType.Weapon, ItemRarity.Uncommon, 1, 2, 7, attackBonus: 13, goldValue: 260, cooldown: 3.0f, bleed: 2f, staminaCost: 12f);
-        Add(1006, "长弓", ItemType.Weapon, ItemRarity.Uncommon, 1, 2, 6, attackBonus: 7, critChanceBonus: 0.12f, goldValue: 240, cooldown: 1.9f);
-        Add(1007, "雷霆之刃", ItemType.Weapon, ItemRarity.Legendary, 2, 2, 20, attackBonus: 26, critChanceBonus: 0.15f, attackSpeedBonus: 0.25f, goldValue: 900, cooldown: 1.8f, swings: 2, staminaCost: 9f);
-        Add(1008, "短矛", ItemType.Weapon, ItemRarity.Common, 1, 3, 4, attackBonus: 7, healthBonus: 6, goldValue: 120, cooldown: 2.3f);
-        Add(1009, "猎弓", ItemType.Weapon, ItemRarity.Common, 2, 1, 3, attackBonus: 4, critChanceBonus: 0.06f, goldValue: 100, cooldown: 1.6f);
-        Add(1010, "审判之锤", ItemType.Weapon, ItemRarity.Epic, 2, 2, 16, attackBonus: 21, defenseBonus: 4, goldValue: 700, cooldown: 3.4f, staminaCost: 16f);
-        Add(1011, "毒牙匕首", ItemType.Weapon, ItemRarity.Uncommon, 1, 1, 7, attackBonus: 5, attackSpeedBonus: 0.15f, goldValue: 240, cooldown: 1.2f, poison: 2f);
-        Add(1012, "双刃长枪", ItemType.Weapon, ItemRarity.Rare, 1, 3, 12, attackBonus: 14, goldValue: 480, cooldown: 2.6f, swings: 2, staminaCost: 10f);
-        Add(1013, "烈焰法杖", ItemType.Weapon, ItemRarity.Epic, 1, 3, 15, attackBonus: 15, goldValue: 660, cooldown: 2.5f, burn: 3f, staminaCost: 11f);
-        Add(1014, "饮血刃", ItemType.Weapon, ItemRarity.Rare, 1, 2, 12, attackBonus: 12, goldValue: 500, cooldown: 2.2f, lifesteal: 0.35f);
+        Add(1001, "铁剑", "Iron Sword", ItemType.Weapon, ItemRarity.Common, 1, 2, 3, attackBonus: 5, goldValue: 100, cooldown: 2.0f);
+        Add(1002, "钢剑", "Steel Sword", ItemType.Weapon, ItemRarity.Uncommon, 1, 2, 6, attackBonus: 9, critChanceBonus: 0.05f, goldValue: 220, cooldown: 2.1f);
+        Add(1003, "魔剑", "Runeblade", ItemType.Weapon, ItemRarity.Rare, 1, 2, 10, attackBonus: 16, critDamageBonus: 0.40f, goldValue: 420, cooldown: 2.4f, burn: 1f);
+        Add(1004, "匕首", "Dagger", ItemType.Weapon, ItemRarity.Common, 1, 1, 3, attackBonus: 4, attackSpeedBonus: 0.30f, goldValue: 90, cooldown: 1.3f);
+        Add(1005, "战斧", "Battle Axe", ItemType.Weapon, ItemRarity.Uncommon, 1, 2, 7, attackBonus: 13, goldValue: 260, cooldown: 3.0f, bleed: 2f, staminaCost: 12f);
+        Add(1006, "长弓", "Longbow", ItemType.Weapon, ItemRarity.Uncommon, 1, 2, 6, attackBonus: 7, critChanceBonus: 0.12f, goldValue: 240, cooldown: 1.9f);
+        Add(1007, "雷霆之刃", "Thundersplitter", ItemType.Weapon, ItemRarity.Legendary, 2, 2, 20, attackBonus: 26, critChanceBonus: 0.15f, attackSpeedBonus: 0.25f, goldValue: 900, cooldown: 1.8f, swings: 2, staminaCost: 9f);
+        Add(1008, "短矛", "Short Spear", ItemType.Weapon, ItemRarity.Common, 1, 3, 4, attackBonus: 7, healthBonus: 6, goldValue: 120, cooldown: 2.3f);
+        Add(1009, "猎弓", "Hunting Bow", ItemType.Weapon, ItemRarity.Common, 2, 1, 3, attackBonus: 4, critChanceBonus: 0.06f, goldValue: 100, cooldown: 1.6f);
+        Add(1010, "审判之锤", "Hammer of Judgment", ItemType.Weapon, ItemRarity.Epic, 2, 2, 16, attackBonus: 21, defenseBonus: 4, goldValue: 700, cooldown: 3.4f, staminaCost: 16f);
+        Add(1011, "毒牙匕首", "Venom Fang", ItemType.Weapon, ItemRarity.Uncommon, 1, 1, 7, attackBonus: 5, attackSpeedBonus: 0.15f, goldValue: 240, cooldown: 1.2f, poison: 2f);
+        Add(1012, "双刃长枪", "Twinblade Lance", ItemType.Weapon, ItemRarity.Rare, 1, 3, 12, attackBonus: 14, goldValue: 480, cooldown: 2.6f, swings: 2, staminaCost: 10f);
+        Add(1013, "烈焰法杖", "Emberstaff", ItemType.Weapon, ItemRarity.Epic, 1, 3, 15, attackBonus: 15, goldValue: 660, cooldown: 2.5f, burn: 3f, staminaCost: 11f);
+        Add(1014, "饮血刃", "Blooddrinker", ItemType.Weapon, ItemRarity.Rare, 1, 2, 12, attackBonus: 12, goldValue: 500, cooldown: 2.2f, lifesteal: 0.35f);
         // 防具
-        Add(2001, "布甲", ItemType.Armor, ItemRarity.Common, 1, 1, 3, defenseBonus: 3, healthBonus: 8, goldValue: 90, block: 6f);
-        Add(2002, "铁甲", ItemType.Armor, ItemRarity.Uncommon, 2, 2, 7, defenseBonus: 7, healthBonus: 20, goldValue: 260, block: 14f);
-        Add(2003, "龙鳞甲", ItemType.Armor, ItemRarity.Rare, 2, 3, 12, defenseBonus: 11, healthBonus: 45, critChanceBonus: 0.08f, goldValue: 520, block: 22f, thorns: 3f);
-        Add(2004, "骑士盾", ItemType.Armor, ItemRarity.Rare, 2, 2, 10, defenseBonus: 12, healthBonus: 15, dodgeChanceBonus: 0.05f, goldValue: 440, block: 34f);
-        Add(2005, "皮甲", ItemType.Armor, ItemRarity.Common, 1, 2, 3, defenseBonus: 4, healthBonus: 10, goldValue: 90, block: 8f);
-        Add(2006, "锁子甲", ItemType.Armor, ItemRarity.Uncommon, 1, 2, 5, defenseBonus: 6, healthBonus: 14, goldValue: 200, block: 12f);
-        Add(2007, "星光法袍", ItemType.Armor, ItemRarity.Epic, 2, 2, 15, defenseBonus: 9, healthBonus: 30, attackSpeedBonus: 0.10f, goldValue: 660, block: 10f, regen: 1.5f);
-        Add(2008, "塔盾", ItemType.Armor, ItemRarity.Epic, 2, 3, 16, defenseBonus: 14, healthBonus: 25, goldValue: 700, block: 58f);
-        Add(2009, "荆棘甲", ItemType.Armor, ItemRarity.Rare, 2, 2, 11, defenseBonus: 6, healthBonus: 18, goldValue: 460, block: 10f, thorns: 7f);
+        Add(2001, "布甲", "Cloth Vest", ItemType.Armor, ItemRarity.Common, 1, 1, 3, defenseBonus: 3, healthBonus: 8, goldValue: 90, block: 6f);
+        Add(2002, "铁甲", "Iron Plate", ItemType.Armor, ItemRarity.Uncommon, 2, 2, 7, defenseBonus: 7, healthBonus: 20, goldValue: 260, block: 14f);
+        Add(2003, "龙鳞甲", "Dragonscale Mail", ItemType.Armor, ItemRarity.Rare, 2, 3, 12, defenseBonus: 11, healthBonus: 45, critChanceBonus: 0.08f, goldValue: 520, block: 22f, thorns: 3f);
+        Add(2004, "骑士盾", "Knight's Shield", ItemType.Armor, ItemRarity.Rare, 2, 2, 10, defenseBonus: 12, healthBonus: 15, dodgeChanceBonus: 0.05f, goldValue: 440, block: 34f);
+        Add(2005, "皮甲", "Leather Armor", ItemType.Armor, ItemRarity.Common, 1, 2, 3, defenseBonus: 4, healthBonus: 10, goldValue: 90, block: 8f);
+        Add(2006, "锁子甲", "Chainmail", ItemType.Armor, ItemRarity.Uncommon, 1, 2, 5, defenseBonus: 6, healthBonus: 14, goldValue: 200, block: 12f);
+        Add(2007, "星光法袍", "Starlight Robe", ItemType.Armor, ItemRarity.Epic, 2, 2, 15, defenseBonus: 9, healthBonus: 30, attackSpeedBonus: 0.10f, goldValue: 660, block: 10f, regen: 1.5f);
+        Add(2008, "塔盾", "Tower Shield", ItemType.Armor, ItemRarity.Epic, 2, 3, 16, defenseBonus: 14, healthBonus: 25, goldValue: 700, block: 58f);
+        Add(2009, "荆棘甲", "Thornmail", ItemType.Armor, ItemRarity.Rare, 2, 2, 11, defenseBonus: 6, healthBonus: 18, goldValue: 460, block: 10f, thorns: 7f);
         // 饰品
-        Add(3001, "幸运戒指", ItemType.Accessory, ItemRarity.Uncommon, 1, 1, 5, critChanceBonus: 0.12f, goldValue: 200);
-        Add(3002, "生命项链", ItemType.Accessory, ItemRarity.Uncommon, 1, 1, 5, healthBonus: 22, goldValue: 200);
-        Add(3003, "力量护腕", ItemType.Accessory, ItemRarity.Uncommon, 1, 1, 6, attackBonus: 10, goldValue: 220);
-        Add(3004, "疾风之靴", ItemType.Accessory, ItemRarity.Uncommon, 1, 1, 5, dodgeChanceBonus: 0.10f, attackSpeedBonus: 0.15f, goldValue: 200);
-        Add(3005, "护身符", ItemType.Accessory, ItemRarity.Common, 1, 1, 3, healthBonus: 12, goldValue: 80);
-        Add(3006, "锐利指环", ItemType.Accessory, ItemRarity.Common, 1, 1, 4, attackBonus: 3, critChanceBonus: 0.04f, goldValue: 90);
-        Add(3007, "命运之戒", ItemType.Accessory, ItemRarity.Epic, 1, 1, 14, critChanceBonus: 0.18f, critDamageBonus: 0.30f, goldValue: 620);
-        Add(3008, "耐力腰带", ItemType.Accessory, ItemRarity.Rare, 1, 1, 10, healthBonus: 16, goldValue: 400, stamina: 40f);
-        Add(3009, "再生护符", ItemType.Accessory, ItemRarity.Rare, 1, 1, 11, healthBonus: 10, goldValue: 420, regen: 2.6f);
+        Add(3001, "幸运戒指", "Lucky Ring", ItemType.Accessory, ItemRarity.Uncommon, 1, 1, 5, critChanceBonus: 0.12f, goldValue: 200);
+        Add(3002, "生命项链", "Vitality Necklace", ItemType.Accessory, ItemRarity.Uncommon, 1, 1, 5, healthBonus: 22, goldValue: 200);
+        Add(3003, "力量护腕", "Bracers of Might", ItemType.Accessory, ItemRarity.Uncommon, 1, 1, 6, attackBonus: 10, goldValue: 220);
+        Add(3004, "疾风之靴", "Gale Boots", ItemType.Accessory, ItemRarity.Uncommon, 1, 1, 5, dodgeChanceBonus: 0.10f, attackSpeedBonus: 0.15f, goldValue: 200);
+        Add(3005, "护身符", "Charm", ItemType.Accessory, ItemRarity.Common, 1, 1, 3, healthBonus: 12, goldValue: 80);
+        Add(3006, "锐利指环", "Keen Band", ItemType.Accessory, ItemRarity.Common, 1, 1, 4, attackBonus: 3, critChanceBonus: 0.04f, goldValue: 90);
+        Add(3007, "命运之戒", "Ring of Fate", ItemType.Accessory, ItemRarity.Epic, 1, 1, 14, critChanceBonus: 0.18f, critDamageBonus: 0.30f, goldValue: 620);
+        Add(3008, "耐力腰带", "Stamina Belt", ItemType.Accessory, ItemRarity.Rare, 1, 1, 10, healthBonus: 16, goldValue: 400, stamina: 40f);
+        Add(3009, "再生护符", "Amulet of Mending", ItemType.Accessory, ItemRarity.Rare, 1, 1, 11, healthBonus: 10, goldValue: 420, regen: 2.6f);
         // 消耗品
-        Add(4001, "治疗药水", ItemType.Consumable, ItemRarity.Common, 1, 1, 2, healOnBattleStart: 30, goldValue: 70, healOnTrigger: 18f, triggerInterval: 6f);
-        Add(4002, "狂暴药剂", ItemType.Consumable, ItemRarity.Uncommon, 1, 1, 4, attackBonus: 8, goldValue: 160);
-        Add(4003, "干粮", ItemType.Consumable, ItemRarity.Common, 1, 1, 2, healthBonus: 6, healOnBattleStart: 12, goldValue: 60, healOnTrigger: 10f, triggerInterval: 7f);
-        Add(4004, "龙血药剂", ItemType.Consumable, ItemRarity.Epic, 1, 1, 12, healthBonus: 34, healOnBattleStart: 25, goldValue: 560, healOnTrigger: 34f, triggerInterval: 5f);
-        Add(4005, "燃烧油瓶", ItemType.Consumable, ItemRarity.Uncommon, 1, 1, 5, goldValue: 200, triggerDamage: 9f, triggerInterval: 5f);
-        Add(4006, "淬毒瓶", ItemType.Consumable, ItemRarity.Rare, 1, 1, 9, goldValue: 360, poison: 1f, triggerDamage: 6f, triggerInterval: 4.5f);
+        Add(4001, "治疗药水", "Healing Potion", ItemType.Consumable, ItemRarity.Common, 1, 1, 2, healOnBattleStart: 30, goldValue: 70, healOnTrigger: 18f, triggerInterval: 6f);
+        Add(4002, "狂暴药剂", "Berserk Elixir", ItemType.Consumable, ItemRarity.Uncommon, 1, 1, 4, attackBonus: 8, goldValue: 160);
+        Add(4003, "干粮", "Rations", ItemType.Consumable, ItemRarity.Common, 1, 1, 2, healthBonus: 6, healOnBattleStart: 12, goldValue: 60, healOnTrigger: 10f, triggerInterval: 7f);
+        Add(4004, "龙血药剂", "Dragonblood Elixir", ItemType.Consumable, ItemRarity.Epic, 1, 1, 12, healthBonus: 34, healOnBattleStart: 25, goldValue: 560, healOnTrigger: 34f, triggerInterval: 5f);
+        Add(4005, "燃烧油瓶", "Burning Oil", ItemType.Consumable, ItemRarity.Uncommon, 1, 1, 5, goldValue: 200, triggerDamage: 9f, triggerInterval: 5f);
+        Add(4006, "淬毒瓶", "Poison Flask", ItemType.Consumable, ItemRarity.Rare, 1, 1, 9, goldValue: 360, poison: 1f, triggerDamage: 6f, triggerInterval: 4.5f);
         initialized = true;
     }
-    private static void Add(int id, string name, ItemType type, ItemRarity rarity, int w, int h, int price,
+    private static void Add(int id, string name, string nameEn, ItemType type, ItemRarity rarity, int w, int h, int price,
         int attackBonus = 0, int defenseBonus = 0, int healthBonus = 0, float attackSpeedBonus = 0f,
         float critChanceBonus = 0f, float critDamageBonus = 0f, float dodgeChanceBonus = 0f,
         int healOnBattleStart = 0, int goldValue = 0, string specialEffect = null, int maxStack = 0,
@@ -159,7 +163,7 @@ public static class ItemFactory {
         float burn = 0f, float lifesteal = 0f, float block = 0f, float thorns = 0f, float regen = 0f,
         float healOnTrigger = 0f, float triggerInterval = 0f, float triggerDamage = 0f, float stamina = 0f) {
         db[id] = new ItemData {
-            id = id, itemName = name, itemType = type, rarity = rarity, gridWidth = w, gridHeight = h, description = name, attackBonus = attackBonus,
+            id = id, itemName = name, nameEn = nameEn, itemType = type, rarity = rarity, gridWidth = w, gridHeight = h, description = name, attackBonus = attackBonus,
             defenseBonus = defenseBonus, healthBonus = healthBonus, attackSpeedBonus = attackSpeedBonus, critChanceBonus = critChanceBonus,
             critDamageBonus = critDamageBonus, dodgeChanceBonus = dodgeChanceBonus, healOnBattleStart = healOnBattleStart, price = price,
             goldValue = goldValue > 0 ? goldValue : price * 30, sellPrice = Mathf.Max(1, Mathf.RoundToInt(price * 0.6f)),

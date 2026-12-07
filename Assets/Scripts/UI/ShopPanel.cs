@@ -19,9 +19,10 @@ public class ShopPanel : MonoBehaviour {
     private RectTransform content;
     private Button refreshButton;
     private TextMeshProUGUI refreshLabel;
+    private TextMeshProUGUI titleLabel;
     private Button freezeButton;
     private TextMeshProUGUI freezeLabel;
-    private Image freezeBg;
+    private Image freezeBg; // 保留字段名占位：冻结区的视觉由 PaintFreeze 驱动
     private int gold, refreshPrice = 2;
     private bool locked, frozen;
     public int OfferCount => cards.Count;
@@ -41,8 +42,8 @@ public class ShopPanel : MonoBehaviour {
     }
     public void Build() {
         RectTransform root = (RectTransform)transform;
-        TextMeshProUGUI title = UIFactory.Text(root, "Title", "商店", 15f, UIFactory.TextMain, TextAlignmentOptions.Left, FontStyles.Bold);
-        UIFactory.Place(title.rectTransform, UIFactory.S4, 12f, 200f, 24f); title.verticalAlignment = VerticalAlignmentOptions.Middle;
+        titleLabel = UIFactory.Text(root, "Title", Loc.T(Loc.L.ShopTitle), 15f, UIFactory.TextMain, TextAlignmentOptions.Left, FontStyles.Bold);
+        UIFactory.Place(titleLabel.rectTransform, UIFactory.S4, 12f, 200f, 24f); titleLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
         content = UIFactory.Node("Cards", root);
         UIFactory.Stretch(content); for (int i = 0; i < 4; i++) cards.Add(BuildCard(content, i)); BuildActionBar(root);
     }
@@ -51,7 +52,7 @@ public class ShopPanel : MonoBehaviour {
         RectTransform rt = UIFactory.Node("Card" + index, parent);
         // 2×2 自适应：格子按父级宽度均分，留 12 边距与 8 间隙
         rt.anchorMin = new Vector2(col * 0.5f, 0.5f - row * 0.5f); rt.anchorMax = new Vector2(col * 0.5f + 0.5f, 1f - row * 0.5f);
-        rt.pivot = new Vector2(0.5f, 0.5f); float pad = index % 2 == 0 ? 0f : 4f;
+        rt.pivot = new Vector2(0.5f, 0.5f);
         rt.offsetMin = new Vector2(index % 2 == 0 ? UIFactory.S4 : 0f, index / 2 == 1 ? UIFactory.S6 + 4f : UIFactory.S5);
         rt.offsetMax = new Vector2(index % 2 == 0 ? -4f : -UIFactory.S4, index / 2 == 1 ? -4f : -(UIFactory.S6 + 4f)); c.Root = rt;
         c.Frame = UIFactory.CardPanel(rt, "Frame", UIFactory.Card);
@@ -71,9 +72,10 @@ public class ShopPanel : MonoBehaviour {
         c.BadgeLabel = UIFactory.Text(c.Badge.transform, "L", "", 11f, UIFactory.Gold, TextAlignmentOptions.Center, FontStyles.Bold);
         UIFactory.Stretch(c.BadgeLabel.rectTransform); c.BadgeLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
         c.Badge.gameObject.SetActive(false);
+        // 属性块贴着名称下方（顶部锚定），而不是钉在卡片底部：
+        // 卡片是按比例锚定的，钉底会让中间空出一大片，且空带宽度随窗口比例变化。
         c.Stats = UIFactory.Paragraph(rt, "Stats", "", 11.5f, UIFactory.TextSoft, TextAlignmentOptions.TopLeft, 2f);
-        RectTransform st = c.Stats.rectTransform; st.anchorMin = new Vector2(0f, 0f); st.anchorMax = new Vector2(1f, 0f);
-        st.pivot = new Vector2(0.5f, 0f); st.offsetMin = new Vector2(UIFactory.S3, 52f); st.offsetMax = new Vector2(-UIFactory.S3, 96f);
+        RectTransform st = c.Stats.rectTransform; st.TopStretch(UIFactory.S3, UIFactory.S3, 100f, 84f);
         c.Stats.overflowMode = TextOverflowModes.Ellipsis;
         c.SoldStamp = UIFactory.Text(rt, "Sold", Loc.T(Loc.L.Sold), 15f, UIFactory.L(1f, 1f, 1f, 0.62f),
             TextAlignmentOptions.Center, FontStyles.Bold);
@@ -98,7 +100,7 @@ public class ShopPanel : MonoBehaviour {
         RectTransform rr = (RectTransform)refreshButton.transform; rr.anchorMin = new Vector2(0f, 0f); rr.anchorMax = new Vector2(0.58f, 1f);
         rr.offsetMin = Vector2.zero; rr.offsetMax = new Vector2(-4f, 0f); refreshLabel = refreshButton.GetComponentInChildren<TextMeshProUGUI>();
         refreshButton.onClick.AddListener(OnRefreshClicked);
-        freezeBg = UIFactory.PanelSm(bar, "FreezeBg", UIFactory.L(1f, 1f, 1f, 0.08f));
+        freezeBg = UIFactory.PanelSm(bar, "FreezeBg", UIFactory.L(1f, 1f, 1f, 0.08f)); freezeBg.raycastTarget = false;
         freezeButton = UIFactory.Button(bar, "Freeze", Loc.T(Loc.L.FreezeShop), UIFactory.TextSoft, UIFactory.TextSoft, 12, 10f);
         RectTransform fr = (RectTransform)freezeButton.transform; fr.anchorMin = new Vector2(0.58f, 0f); fr.anchorMax = new Vector2(1f, 1f);
         fr.offsetMin = new Vector2(4f, 0f); fr.offsetMax = Vector2.zero; freezeLabel = freezeButton.GetComponentInChildren<TextMeshProUGUI>();
@@ -106,6 +108,7 @@ public class ShopPanel : MonoBehaviour {
     }
     // 语言切换后重刷所有固定文案。
     public void RebuildTexts() {
+        if (titleLabel != null) titleLabel.text = Loc.T(Loc.L.ShopTitle);
         if (refreshLabel != null)
             refreshLabel.text = Loc.T(Loc.L.RefreshShop, refreshPrice);
         PaintFreeze();
@@ -131,7 +134,7 @@ public class ShopPanel : MonoBehaviour {
             c.Badge.gameObject.SetActive(false); return;
         }
         Color rarity = UIFactory.RarityColor(c.Data.rarity); c.Frame.color = UIFactory.Card; c.Strip.color = rarity;
-        UIFactory.AddStroke(c.Frame, UIFactory.A(rarity, 0.45f)); c.Name.text = c.Data.itemName; c.Name.color = UIFactory.TextMain;
+        UIFactory.AddStroke(c.Frame, UIFactory.A(rarity, 0.45f)); c.Name.text = c.Data.LocalizedName; c.Name.color = UIFactory.TextMain;
         c.Stats.text = c.Data.StatsLine(); c.Stats.color = UIFactory.TextSoft;
         c.Price.text = c.Data.price + " " + Loc.T(Loc.L.GoldLabel);
         c.Price.color = UIFactory.TextFaint; c.Icon.sprite = ItemArt.Get(c.Data); c.Icon.enabled = c.Icon.sprite != null; c.Icon.color = Color.white;
@@ -194,22 +197,34 @@ public class ShopPanel : MonoBehaviour {
         ColorBlock cb = c.Buy.colors; cb.disabledColor = Color.white; c.Buy.colors = cb; c.BuyLabel.color = fg;
     }
     public void Refuse(string message) { if (Refused != null) Refused(message); }
+    // 外部（暂停/弹层）强制中断进行中的卡片拖拽，避免拖拽穿透模态框。
+    public void CancelDrag() {
+        for (int i = 0; i < cards.Count; i++) {
+            ShopCardInput input = cards[i].Root != null ? cards[i].Root.GetComponent<ShopCardInput>() : null; if (input != null) input.CancelDrag();
+        }
+    }
     // ------------------------------------------------------------ 交互入口
     public bool Purchase(int index) {
-        if (index < 0 || index >= cards.Count) return false; Card c = cards[index];
+        if (index < 0 || index >= cards.Count) return false; Card c = cards[index]; if (!CanBuy(c) || TryPurchase == null) return false;
+        if (!TryPurchase(c.Data, c.Data.price)) return false; MarkSold(c); return true;
+    }
+    // 拖拽入包走的是同一条校验：以前这里对售罄 / 不锁 / 没钱都是静默返回 false，
+    // 玩家把卡片拖到背包上什么反应都没有，只能猜是哪里不对。
+    public bool PurchaseAt(int index, int x, int y, bool rotated) {
+        if (index < 0 || index >= cards.Count) return false; Card c = cards[index]; if (!CanBuy(c) || TryPurchaseAt == null) return false;
+        if (!TryPurchaseAt(c.Data, c.Data.price, x, y, rotated)) return false; MarkSold(c); return true;
+    }
+    // 购买前置校验，失败时给出原因（点击与拖拽共用）。
+    private bool CanBuy(Card c) {
         if (c.Data == null) { Refuse(Loc.T(Loc.L.ToastBuyEmpty)); return false; }
         if (c.IsSold) { Refuse(Loc.T(Loc.L.ToastBuySoldOut)); return false; }
         if (locked) { Refuse(Loc.T(Loc.L.ToastCannotBuyInBattle)); return false; }
         if (gold < c.Data.price) { Refuse(Loc.T(Loc.L.ToastNotEnoughGold, c.Data.price - gold)); return false; }
-        if (TryPurchase == null) return false; if (!TryPurchase(c.Data, c.Data.price)) return false; c.IsSold = true;
-        c.SoldStamp.gameObject.SetActive(true); c.SoldStamp.text = Loc.T(Loc.L.Sold); Paint(c, UIFactory.BuySoldBg, UIFactory.BuySoldFg);
-        ApplyInteractable(); RefreshBadges(); return true;
+        return true;
     }
-    public bool PurchaseAt(int index, int x, int y, bool rotated) {
-        if (index < 0 || index >= cards.Count) return false; Card c = cards[index];
-        if (c.Data == null || c.IsSold || locked || gold < c.Data.price) return false; if (TryPurchaseAt == null) return false;
-        if (!TryPurchaseAt(c.Data, c.Data.price, x, y, rotated)) return false; c.IsSold = true; c.SoldStamp.gameObject.SetActive(true);
-        c.SoldStamp.text = Loc.T(Loc.L.Sold); ApplyInteractable(); RefreshBadges(); return true;
+    private void MarkSold(Card c) {
+        c.IsSold = true; c.SoldStamp.gameObject.SetActive(true); c.SoldStamp.text = Loc.T(Loc.L.Sold);
+        Paint(c, UIFactory.BuySoldBg, UIFactory.BuySoldFg); ApplyInteractable(); RefreshBadges();
     }
     public ItemData CurrentData(int index) {
         return index >= 0 && index < cards.Count ? cards[index].Data : null;

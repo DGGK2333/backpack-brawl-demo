@@ -19,13 +19,20 @@ public class InventoryGrid {
     public const int WeaponSynergyAttack = 2, ArmorSynergyDefense = 1, ArmorSynergyHealth = 5, ConsumableSynergyHealth = 6;
     public const float AccessorySynergyCrit = 0.01f, AccessorySynergyDodge = 0.01f, ArmorSynergyBlock = 2.5f, ArmorSynergyThorns = 0.6f;
     public const float AccessorySynergyRegen = 0.3f;
-    private readonly Item[,] cells;
-    private readonly List<Item> items = new List<Item>();
+    private Item[,] cells;
+    private List<Item> items;
     public int Width { get; private set; }
     public int Height { get; private set; }
     public int TotalSlots => Width * Height;
-    public InventoryGrid(int width, int height) {
-        Width = Mathf.Max(1, width); Height = Mathf.Max(1, height); cells = new Item[Width, Height];
+    public InventoryGrid(int width, int height) { Width = Mathf.Max(1, width); Height = Mathf.Max(1, height); }
+    // 存储通过属性访问并自愈：这个类标了 [Serializable]，一旦被 Unity 反序列化（编辑器域重载、
+    // 未来谁把它挂到序列化字段上），对象是用未初始化内存造出来的，构造函数与字段初始化器都不会跑，
+    // 直接访问 items / cells 会静默变成 NullReferenceException —— 背包凭空清空。
+    private List<Item> Items { get { if (items == null) items = new List<Item>(); return items; } }
+    private Item[,] Cells {
+        get {
+            int w = Mathf.Max(1, Width), h = Mathf.Max(1, Height); if (cells == null) cells = new Item[w, h]; return cells;
+        }
     }
     private static void Size(Item item, bool rotated, out int w, out int h) {
         w = rotated ? item.data.gridHeight : item.data.gridWidth; h = rotated ? item.data.gridWidth : item.data.gridHeight;
@@ -37,7 +44,7 @@ public class InventoryGrid {
         if (x < 0 || y < 0 || x + w > Width || y + h > Height) return false;
         for (int px = x; px < x + w; px++)
             for (int py = y; py < y + h; py++) {
-                Item occupant = cells[px, py]; if (occupant != null && occupant != ignore) return false;
+                Item occupant = Cells[px, py]; if (occupant != null && occupant != ignore) return false;
             }
         return true;
     }
@@ -46,27 +53,27 @@ public class InventoryGrid {
         int w = item.GetGridWidth(), h = item.GetGridHeight();
         for (int px = x; px < x + w; px++)
             for (int py = y; py < y + h; py++)
-                cells[px, py] = item;
-        if (!items.Contains(item)) items.Add(item); return true;
+                Cells[px, py] = item;
+        if (!Items.Contains(item)) Items.Add(item); return true;
     }
     public Item GetItem(int x, int y) {
-        if (x < 0 || y < 0 || x >= Width || y >= Height) return null; return cells[x, y];
+        if (x < 0 || y < 0 || x >= Width || y >= Height) return null; return Cells[x, y];
     }
     // 物品左上角坐标。
     public bool TryGetOrigin(Item item, out int ox, out int oy) {
         ox = -1; oy = -1;
         for (int x = 0; x < Width; x++)
             for (int y = 0; y < Height; y++)
-                if (cells[x, y] == item && (x == 0 || cells[x - 1, y] != item) && (y == 0 || cells[x, y - 1] != item)) {
+                if (Cells[x, y] == item && (x == 0 || Cells[x - 1, y] != item) && (y == 0 || Cells[x, y - 1] != item)) {
                     ox = x; oy = y; return true;
                 }
         return false;
     }
     public Item RemoveAt(int x, int y) {
-        Item item = GetItem(x, y); if (item == null) return null; ClearCells(item); items.Remove(item); return item;
+        Item item = GetItem(x, y); if (item == null) return null; ClearCells(item); Items.Remove(item); return item;
     }
     public bool RemoveItem(Item item) {
-        if (item == null || !items.Contains(item)) return false; ClearCells(item); items.Remove(item); return true;
+        if (item == null || !Items.Contains(item)) return false; ClearCells(item); Items.Remove(item); return true;
     }
     public bool Move(Item item, int toX, int toY, bool rotated) {
         if (item == null) return false; int ox, oy; bool had = TryGetOrigin(item, out ox, out oy), wasRotated = item.isRotated;
@@ -75,9 +82,9 @@ public class InventoryGrid {
     private void ClearCells(Item item) {
         for (int x = 0; x < Width; x++)
             for (int y = 0; y < Height; y++)
-                if (cells[x, y] == item) cells[x, y] = null;
+                if (Cells[x, y] == item) Cells[x, y] = null;
     }
-    public List<Item> GetAllItems() { return new List<Item>(items); }
+    public List<Item> GetAllItems() { return new List<Item>(Items); }
     // ------------------------------------------------------------ 共鸣
     // 统计上下左右四个方向上的同类物品（同一件物品只算一次）。
     public SynergyInfo GetSynergy(Item item) {
@@ -107,8 +114,8 @@ public class InventoryGrid {
     // 整包共鸣加成（只有加成部分，不含装备基础值）。
     public CharacterStats CalculateSynergyStats() {
         CharacterStats s = new CharacterStats();
-        for (int i = 0; i < items.Count; i++) {
-            SynergyInfo n = GetSynergy(items[i]); if (n.Total == 0) continue; s.attackBonus += n.weapons * WeaponSynergyAttack;
+        for (int i = 0; i < Items.Count; i++) {
+            SynergyInfo n = GetSynergy(Items[i]); if (n.Total == 0) continue; s.attackBonus += n.weapons * WeaponSynergyAttack;
             s.defenseBonus += n.armors * ArmorSynergyDefense;
             s.healthBonus += n.armors * ArmorSynergyHealth + n.consumables * ConsumableSynergyHealth;
             s.critChanceBonus += n.accessories * AccessorySynergyCrit; s.dodgeChanceBonus += n.accessories * AccessorySynergyDodge;
@@ -141,8 +148,8 @@ public class InventoryGrid {
     // ------------------------------------------------------------ 汇总
     public CharacterStats CalculateTotalStats() {
         CharacterStats s = new CharacterStats();
-        for (int i = 0; i < items.Count; i++) {
-            ItemData d = items[i].GetModifiedData(); s.attackBonus += d.attackBonus; s.defenseBonus += d.defenseBonus; s.healthBonus += d.healthBonus;
+        for (int i = 0; i < Items.Count; i++) {
+            ItemData d = Items[i].GetModifiedData(); s.attackBonus += d.attackBonus; s.defenseBonus += d.defenseBonus; s.healthBonus += d.healthBonus;
             s.attackSpeedBonus += d.attackSpeedBonus; s.critChanceBonus += d.critChanceBonus; s.critDamageBonus += d.critDamageBonus;
             s.dodgeChanceBonus += d.dodgeChanceBonus; s.healOnBattleStart += d.healOnBattleStart; s.staminaBonus += d.stamina; s.block += d.block;
             s.thorns += d.thorns; s.regen += d.regen; s.lifesteal += d.lifesteal;
@@ -154,21 +161,21 @@ public class InventoryGrid {
     // 背包内所有武器的攻击加成之和。
     public float GetWeaponAttackTotal() {
         float total = 0f;
-        for (int i = 0; i < items.Count; i++)
-            if (items[i].data != null && items[i].data.itemType == ItemType.Weapon)
-                total += items[i].GetModifiedData().attackBonus;
+        for (int i = 0; i < Items.Count; i++)
+            if (Items[i].data != null && Items[i].data.itemType == ItemType.Weapon)
+                total += Items[i].GetModifiedData().attackBonus;
         return total;
     }
     public int GetWeaponCount() {
         int n = 0;
-        for (int i = 0; i < items.Count; i++)
-            if (items[i].data != null && items[i].data.itemType == ItemType.Weapon) n++;
+        for (int i = 0; i < Items.Count; i++)
+            if (Items[i].data != null && Items[i].data.itemType == ItemType.Weapon) n++;
         return n;
     }
     private int GetZeroAttackWeaponCount() {
         int n = 0;
-        for (int i = 0; i < items.Count; i++)
-            if (items[i].data != null && items[i].data.itemType == ItemType.Weapon && items[i].GetModifiedData().attackBonus <= 0.0001f) n++;
+        for (int i = 0; i < Items.Count; i++)
+            if (Items[i].data != null && Items[i].data.itemType == ItemType.Weapon && Items[i].GetModifiedData().attackBonus <= 0.0001f) n++;
         return n;
     }
     // 该武器在角色总攻击力里的份额（0..1）。零攻击武器折成「平均攻击力」当权重， 再对权重和统一归一，保证任意构成下所有武器份额之和恰好是 1——既不会独吞，也不会凭空放大。
@@ -180,18 +187,18 @@ public class InventoryGrid {
         return (own > 0.0001f ? own : average) / weightSum;
     }
     public int GetHealOnBattleStart() {
-        int heal = 0; for (int i = 0; i < items.Count; i++) heal += items[i].GetModifiedData().healOnBattleStart; return heal;
+        int heal = 0; for (int i = 0; i < Items.Count; i++) heal += Items[i].GetModifiedData().healOnBattleStart; return heal;
     }
-    public bool IsEmpty() { return items.Count == 0; }
+    public bool IsEmpty() { return Items.Count == 0; }
     public int GetUsedSlots() {
-        int used = 0; for (int i = 0; i < items.Count; i++) used += items[i].GetGridWidth() * items[i].GetGridHeight(); return used;
+        int used = 0; for (int i = 0; i < Items.Count; i++) used += Items[i].GetGridWidth() * Items[i].GetGridHeight(); return used;
     }
     public float GetUsagePercentage() { return TotalSlots <= 0 ? 0f : (float)GetUsedSlots() / TotalSlots; }
     public void Clear() {
         for (int x = 0; x < Width; x++)
             for (int y = 0; y < Height; y++)
-                cells[x, y] = null;
-        items.Clear();
+                Cells[x, y] = null;
+        Items.Clear();
     }
     public bool TryFindPlacement(Item item, out int x, out int y) {
         bool rotated; return TryFindPlacement(item, out x, out y, out rotated);
@@ -255,7 +262,7 @@ public class InventoryGrid {
             for (int py = Height - 1; py >= 0; py--)
                 for (int px = 0; px < Width; px++) {
                     if (--budget <= 0) return false; if (!CanPlace(item, px, py, rotated) || !Place(item, px, py, rotated)) continue;
-                    if (PackFrom(ordered, index + 1, ref budget)) return true; ClearCells(item); items.Remove(item); item.isRotated = false;
+                    if (PackFrom(ordered, index + 1, ref budget)) return true; ClearCells(item); Items.Remove(item); item.isRotated = false;
                 }
         }
         return false;

@@ -30,6 +30,7 @@ public class DragGhost : MonoBehaviour {
         UIFactory.AddStroke(frame, UIFactory.A(UIFactory.RarityColor(data.rarity), 0.75f));
         stackLabel.text = "";
     }
+    public RectTransform Rect => rt;
     public void SetStack(int count) { if (stackLabel != null) stackLabel.text = count > 1 ? "x" + count : ""; }
     // 跟随指针。屏幕坐标先转成拖拽层的局部坐标。
     public void Follow(Vector2 screenPos, Vector2 grabOffset) {

@@ -13,6 +13,7 @@ public static class Loc {
         SettingsTitle, SettingsAudio, SettingsDisplay, SettingsGameplay, SettingsLanguage,
         SettingsMaster, SettingsMusic, SettingsSfx, SettingsFullscreen, SettingsResolution, SettingsVsync,
         SettingsFpsCap, SettingsShake, SettingsDamageNumbers, SettingsSaved, SettingsFpsUnlimited,
+        SettingsWindowMode, SettingsWindowed, SettingsBorderless, Unarmed, CodexEmpty,
         // 暂停
         PauseTitle, PauseResume, PauseRestart, PauseRestartConfirm, PauseHelp, PauseCodex, PauseQuit,
         PauseRecords, PauseMuteMusic, PauseMuted, PauseVolume,
@@ -55,6 +56,8 @@ public static class Loc {
         SaveContinueTitle, SaveContinueBody, SaveContinueHint, SaveContinueOk, SaveContinueNew, SaveCorrupt,
         // 退出
         QuitTitle, QuitBody, You, BestRound,
+        // 成就面板 / 制作名单
+        MenuAchievements, PauseAchievements, AchPanelTitle, AchProgress, AchLockedHint, AchToast, CreditsTitle, CreditsBody, ShopTitle, ToastMerged,
     }
     private static string[][] rows;
     private static Lang current;
@@ -105,6 +108,7 @@ public static class Loc {
             "设置|Settings", "音频|Audio", "显示|Display", "玩法|Gameplay", "语言|Language",
             "总音量|Master volume", "音乐|Music", "音效|Sound effects", "全屏|Fullscreen",
             "分辨率|Resolution", "垂直同步|V-Sync", "帧率上限|Frame limit", "屏幕震动|Screen shake", "伤害数字|Damage numbers", "设置已保存|Settings saved", "不限制|Unlimited",
+            "窗口模式|Window mode", "窗口|Windowed", "无边框|Borderless", "空手|Unarmed", "这个分类里没有物品|Nothing in this category",
             // 暂停
             "已暂停|Paused", "继续游戏|Resume", "重新开始|Restart run", "再点一次确认|Click again to confirm", "玩法说明|How to play", "图鉴|Codex", "退出到主菜单|Quit to menu",
             "本局纪录|Run records", "静音音乐|Mute music", "已静音|Muted", "音量|Volume",
@@ -182,6 +186,11 @@ public static class Loc {
             "存档已损坏，已另存为 .bad 并开始新的一局|Save was corrupt — kept as .bad and started fresh",
             // 退出
             "退出游戏？|Quit game?", "当前进度已保存，下次可以从主菜单继续。|Progress is saved; you can continue from the menu next time.", "你|You", "最高回合|Best round",
+            // 成就面板 / 制作名单
+            "成就|Achievements", "成就|Achievements", "成就|Achievements", "已解锁 {0} / {1}|Unlocked {0} / {1}", "还没解锁|Locked yet",
+            "成就解锁：{0}|Achievement unlocked: {0}", "制作名单|Credits",
+            "程序、美术与音效全部由本项目程序化生成，不使用第三方美术素材。\n\n引擎　Unity 2022.3 LTS\n字体　Noto Sans SC（SIL OFL 1.1）\n音频　程序化合成\n\n第三方组件与许可见仓库根目录 NOTICE.md。\n\n谢谢每一位试玩并提出意见的人。" + "|" +
+            "Code, art and audio are all generated procedurally — no third-party art assets.\n\nEngine  Unity 2022.3 LTS\nFont  Noto Sans SC (SIL OFL 1.1)\nAudio  Procedural synthesis\n\nThird-party notices live in NOTICE.md at the repo root.\n\nThanks to everyone who played and gave feedback.", "商店|Shop", "{0} 已叠放升级|{0} upgraded",
         };
         rows = new string[raw.Length][];
         for (int i = 0; i < raw.Length; i++) {

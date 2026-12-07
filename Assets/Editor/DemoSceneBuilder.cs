@@ -26,8 +26,10 @@ public static class DemoSceneBuilder {
         GameObject canvasGO = new GameObject("GameCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         Canvas canvas = canvasGO.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.pixelPerfect = false;
         CanvasScaler scaler = canvasGO.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f); scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-        MainUIManager hud = canvasGO.AddComponent<MainUIManager>(); hud.BuildUI();
+        // 按「宽高各占一半」缩放：只匹配宽度的话，32:9 下画布高度只剩 540 单位，
+        // 7×7 网格和整块面板都会掉出屏幕；只匹配高度则超宽屏左右留白。
+        scaler.referenceResolution = new Vector2(1920f, 1080f); scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f; MainUIManager hud = canvasGO.AddComponent<MainUIManager>(); hud.BuildUI();
         // 游戏流程根节点
         GameObject gameGO = new GameObject("Game");
         GameFlow flow = gameGO.AddComponent<GameFlow>(); SerializedObject so = new SerializedObject(flow);

@@ -102,9 +102,10 @@ public class PrepScreen : MonoBehaviour {
         sellText.rectTransform.offsetMin = new Vector2(36f, 0f); sellText.rectTransform.offsetMax = new Vector2(-8f, 0f);
         TextMeshProUGUI foot = UIFactory.Text(t, "Foot", Loc.T(Loc.L.DragHintFooter), 11f, UIFactory.TextFaint, TextAlignmentOptions.Center);
         RectTransform fr = foot.rectTransform; fr.anchorMin = new Vector2(0f, 0f); fr.anchorMax = new Vector2(1f, 0f);
-        fr.pivot = new Vector2(0.5f, 0f); fr.offsetMin = new Vector2(UIFactory.S4, UIFactory.S6);
-        fr.offsetMax = new Vector2(-UIFactory.S4, UIFactory.S6 + 20f); foot.verticalAlignment = VerticalAlignmentOptions.Middle;
-        foot.enableWordWrapping = true;
+        fr.pivot = new Vector2(0.5f, 0f); fr.offsetMin = new Vector2(UIFactory.S4, UIFactory.S4);
+        fr.offsetMax = new Vector2(-UIFactory.S4, UIFactory.S4 + 36f); foot.verticalAlignment = VerticalAlignmentOptions.Middle;
+        // 允许换行就要给两行的余量：20px 的字框装不下两行，会盖到出售区上
+        foot.enableWordWrapping = true; foot.overflowMode = TextOverflowModes.Ellipsis;
     }
     // ------------------------------------------------------------ 中列
     private void BuildCenter() {
@@ -122,10 +123,10 @@ public class PrepScreen : MonoBehaviour {
         enemyTag.verticalAlignment = VerticalAlignmentOptions.Middle;
         UIFactory.SectionTitle(ft, "ThreatCaption", Loc.T(Loc.L.EnemyThreat), 44f);
         threatLabel = UIFactory.Paragraph(ft, "Threat", "", 11.5f, UIFactory.TextSoft);
-        RectTransform tr = threatLabel.rectTransform; tr.TopStretch(UIFactory.S5, UIFactory.S5, 58f, 136f);
+        RectTransform tr = threatLabel.rectTransform; tr.TopStretch(UIFactory.S5, UIFactory.S5, 58f, 38f);
         threatLabel.overflowMode = TextOverflowModes.Ellipsis;
         RectTransform foeRegion = UIFactory.Node("GridRegion", ft);
-        UIFactory.FillRegion(foeRegion, UIFactory.S1, 84f, UIFactory.S1, UIFactory.S1);
+        UIFactory.FillRegion(foeRegion, UIFactory.S1, 100f, UIFactory.S1, UIFactory.S1);
         RectTransform foeHost = UIFactory.Node("GridHost", foeRegion);
         UIFactory.PlaceCenter(foeHost, GridSize * EnemyCell, GridSize * EnemyCell); enemyGrid = foeHost.gameObject.AddComponent<BackpackGridView>();
         enemyGrid.BuildPreview(GridSize, EnemyCell); enemyGrid.HoverChanged += (item, enter) => { if (EnemyHover != null) EnemyHover(item, enter); };
@@ -139,12 +140,12 @@ public class PrepScreen : MonoBehaviour {
         UIFactory.Divider(tooltipPanel.transform, "Line", 40f, UIFactory.S4);
         tooltipBody = UIFactory.Paragraph(tooltipPanel.transform, "Body", "", 11.5f, UIFactory.TextSoft);
         RectTransform tb = tooltipBody.rectTransform; tb.anchorMin = Vector2.zero; tb.anchorMax = Vector2.one;
-        tb.offsetMin = new Vector2(UIFactory.S4, 28f); tb.offsetMax = new Vector2(-UIFactory.S4, -46f);
+        tb.offsetMin = new Vector2(UIFactory.S4, 50f); tb.offsetMax = new Vector2(-UIFactory.S4, -46f);
         tooltipBody.overflowMode = TextOverflowModes.Truncate;
         tooltipHint = UIFactory.Paragraph(tooltipPanel.transform, "Hint", "", 11f, UIFactory.TextFaint);
         RectTransform th = tooltipHint.rectTransform; th.anchorMin = new Vector2(0f, 0f); th.anchorMax = new Vector2(1f, 0f);
         th.pivot = new Vector2(0.5f, 0f); th.offsetMin = new Vector2(UIFactory.S4, UIFactory.S2);
-        th.offsetMax = new Vector2(-UIFactory.S4, UIFactory.S2 + 20f);
+        th.offsetMax = new Vector2(-UIFactory.S4, UIFactory.S2 + 40f);
         phasePill = UIFactory.PanelSm(center, "PhasePill", UIFactory.A(UIFactory.Gold, 0.14f));
         RectTransform pr = phasePill.rectTransform; pr.anchorMin = pr.anchorMax = new Vector2(0f, 0f); pr.pivot = new Vector2(0f, 0f);
         pr.anchoredPosition = new Vector2(0f, 172f); pr.sizeDelta = new Vector2(132f, 28f);
@@ -218,8 +219,16 @@ public class PrepScreen : MonoBehaviour {
         SetStat(cells[5], s.GetFinalAttackSpeed().ToString("0.00"), s.attackSpeedBonus);
     }
     public void RefreshEnemy(Character c) {
-        if (c == null) return; enemyName.text = c.CharacterName;
-        enemyTag.text = Loc.T(Loc.L.EnemyEquipment, c.GetEquipmentGrid().GetAllItems().Count);
+        if (c == null) return; enemyName.text = c.CharacterName; scouted = c;
+        enemyTag.text = Loc.T(Loc.L.EnemyEquipment, c.GetEquipmentGrid().GetAllItems().Count); RefreshThreat();
+    }
+    // 对手情报：留一份引用，切语言时按当前对手重新拼一遍（以前是 SetThreat(自己) 的空转）。
+    private Character scouted;
+    private void RefreshThreat() {
+        Character c = scouted; if (c == null || c.Stats == null) return;
+        SetThreat(Loc.T(Loc.L.Health) + " " + Mathf.RoundToInt(c.Stats.GetFinalMaxHealth()) + "　" +
+                  Loc.T(Loc.L.StatAttack) + " " + Mathf.RoundToInt(c.Stats.GetFinalAttack()) + "　" +
+                  Loc.T(Loc.L.PowerShort) + " " + Mathf.RoundToInt(c.GetPower()));
     }
     private static void SetStat(UIFactory.StatCell cell, string total, float delta) {
         if (cell == null || cell.Value == null) return; cell.Value.text = UIFactory.ValueWithDelta(total, delta);
@@ -228,18 +237,31 @@ public class PrepScreen : MonoBehaviour {
     public void ShowItemTooltip(Item item, InventoryGrid model) {
         if (item == null) { ShowDefaultTooltip(); return; }
         ItemData d = item.GetModifiedData();
-        tooltipTitle.text = "<color=" + ColorUtility.ToHtmlStringRGB(UIFactory.RarityColor(d.rarity)) + ">" + d.itemName + "</color>";
+        tooltipTitle.text = "<color=" + ColorUtility.ToHtmlStringRGB(UIFactory.RarityColor(d.rarity)) + ">" + d.LocalizedName + "</color>";
         if (item.stackCount > 1) tooltipTitle.text += " <size=11>x" + item.stackCount + "</size>";
         List<string> lines = new List<string>(6);
-        lines.Add(Loc.T(Loc.L.RarityCommon) + " · " + d.TypeName + " · " + d.gridWidth + "×" + d.gridHeight);
+        lines.Add(UIFactory.RarityName(d.rarity) + " · " + d.TypeName + " · " + d.gridWidth + "×" + d.gridHeight);
         string stats = d.StatsLine(); if (!string.IsNullOrEmpty(stats)) lines.Add(stats); string synergy = null;
         if (model != null) {
-            CharacterStats bonus; model.DescribeSynergy(item, out synergy, out bonus);
+            // 共鸣加成要真的显示出来：之前 bonus 算完就丢，提示里只说「有加成」却不给数
+            CharacterStats bonus; model.DescribeSynergy(item, out synergy, out bonus); string delta = SynergyDelta(bonus);
+            if (!string.IsNullOrEmpty(delta)) lines.Add(Loc.T(Loc.L.SynergyHint) + " " + delta);
         }
         tooltipBody.text = string.Join("\n", lines.ToArray());
         tooltipHint.text = synergy ?? Loc.T(Loc.L.SynergyHint); tooltipHint.color = UIFactory.Gold;
         if (item.CanStackUp)
             tooltipHint.text += "\n" + Loc.T(Loc.L.MergeHint);
+    }
+    // 把共鸣加成拼成「攻 +3　防 +1」这样的串，全零时返回空。
+    private static string SynergyDelta(CharacterStats b) {
+        if (b == null) return null; List<string> parts = new List<string>(4);
+        if (b.attackBonus != 0f) parts.Add(Loc.T(Loc.L.StatAttack) + " +" + Mathf.RoundToInt(b.attackBonus));
+        if (b.defenseBonus != 0f) parts.Add(Loc.T(Loc.L.StatDefense) + " +" + Mathf.RoundToInt(b.defenseBonus));
+        if (b.healthBonus != 0f) parts.Add(Loc.T(Loc.L.StatHealth) + " +" + Mathf.RoundToInt(b.healthBonus));
+        if (b.critChanceBonus != 0f) parts.Add(Loc.T(Loc.L.StatCrit) + " +" + Mathf.RoundToInt(b.critChanceBonus * 100f) + "%");
+        if (b.dodgeChanceBonus != 0f) parts.Add(Loc.T(Loc.L.StatDodge) + " +" + Mathf.RoundToInt(b.dodgeChanceBonus * 100f) + "%");
+        if (b.attackSpeedBonus != 0f) parts.Add(Loc.T(Loc.L.StatSpeed) + " +" + b.attackSpeedBonus.ToString("0.00"));
+        return parts.Count == 0 ? null : string.Join("　", parts.ToArray());
     }
     public void ShowDefaultTooltip() {
         tooltipTitle.text = Loc.T(Loc.L.ItemInfo);
@@ -248,10 +270,12 @@ public class PrepScreen : MonoBehaviour {
     }
     public void ShowDataTooltip(ItemData d, int stack) {
         if (d == null) { ShowDefaultTooltip(); return; }
-        tooltipTitle.text = "<color=" + ColorUtility.ToHtmlStringRGB(UIFactory.RarityColor(d.rarity)) + ">" + d.itemName + "</color>";
-        tooltipBody.text = Loc.T(Loc.L.RarityCommon) + " · " + d.TypeName + "\n" + d.StatsLine();
+        tooltipTitle.text = "<color=" + ColorUtility.ToHtmlStringRGB(UIFactory.RarityColor(d.rarity)) + ">" + d.LocalizedName + "</color>";
+        tooltipBody.text = UIFactory.RarityName(d.rarity) + " · " + d.TypeName + "\n" + d.StatsLine();
         tooltipHint.text = Loc.T(Loc.L.SynergyHint); tooltipHint.color = UIFactory.Gold;
     }
+    // 日志行快照：切语言时界面会整体重建，要把已有日志带过去。
+    public IList<string> LogLines => logLines.AsReadOnly();
     public void ClearLog() {
         logLines.Clear();
         if (logText != null) logText.text = "";
@@ -268,7 +292,7 @@ public class PrepScreen : MonoBehaviour {
             Loc.T(Loc.L.StatAttack), Loc.T(Loc.L.StatDefense), Loc.T(Loc.L.StatHealth),
             Loc.T(Loc.L.StatCrit), Loc.T(Loc.L.StatDodge), Loc.T(Loc.L.StatSpeed)
         };
-        for (int i = 0; i < cells.Length; i++) if (cells[i] != null) cells[i].Label.text = labels[i]; SetThreat(threatLabel.text);
+        for (int i = 0; i < cells.Length; i++) if (cells[i] != null) cells[i].Label.text = labels[i]; RefreshThreat();
         if (shop != null) shop.RebuildTexts();
     }
     public void FocusDefault() { UIFocus.Select(startButton); }

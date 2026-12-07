@@ -17,14 +17,17 @@ public class SavedRun {
     public float runBestHit;
     public int runKills;
     public List<SavedItem> items = new List<SavedItem>();
+    // 对手的装备：不存的话读档会重新随机一个对手，可以反复刷到软柿子的那个
+    public List<SavedItem> enemyItems = new List<SavedItem>();
+    // 打赢后待选的三选一祝福。不存的话「打赢→切后台/退出」会永久丢掉一次成长机会。
+    public bool hasPendingBlessing;
+    public List<int> pendingBlessing = new List<int>();
     public List<int> offers = new List<int>();
     // 已售出货位的序号（对应 offers 里非空项的次序）。不存的话读档会把买过的再卖一遍。
     public List<int> soldOffers = new List<int>();
     public List<int> blessings = new List<int>();
-    public bool hasOffers;
     // 货架是否被冻结（旧存档没有这个字段，读出来是 false，行为等同未冻结）。
     public bool shopFrozen;
-    public int language;
 }
 // 局内存档：把回合、金币、背包摆位、商店货位写到 persistentDataPath。 中途退出游戏后下次进来自动提示「继续上一局」。
 public static class RunSave {
@@ -36,14 +39,16 @@ public static class RunSave {
     public static string Path {
         get { return System.IO.Path.Combine(Application.persistentDataPath, FileName); }
     }
-    public static bool HasSave {
-        get {
-            try { return File.Exists(Path); } catch (Exception) { return false; }
-        }
-    }
-    // 不完整解析，只读回合数用于标题界面显示（读不到返回 0）。
+    // 「有没有存档」以能否读出合法回合为准：光看文件存在的话，一个版本不符的档
+    // 会让标题亮着「继续 0 回合」，点进去才发现读不出。
+    public static bool HasSave => PeekRound() > 0;
+    // 只读回合数用于标题界面显示（读不到返回 0）。这里绝不碰文件：
+    // 光是打开标题界面就把玩家的存档改名成 .bad 是不可接受的副作用。
     public static int PeekRound() {
-        SavedRun data = Load(); return data != null ? data.round : 0;
+        try {
+            if (!File.Exists(Path)) return 0; SavedRun data = JsonUtility.FromJson<SavedRun>(File.ReadAllText(Path));
+            if (data == null || data.version != 1) return 0; return data.round >= 1 && data.round <= GameFlow.MaxRounds ? data.round : 0;
+        } catch (Exception) { return 0; }
     }
     public static bool Save(SavedRun data) {
         if (data == null) return false; string target = Path, temp = target + TempSuffix;
@@ -85,8 +90,8 @@ public static class RunSave {
         if (data == null) {
             Quarantine(); return null;
         }
-        // 版本不符不动文件：将来做迁移时还要读它
-        if (data.version != 1) return null; if (data.round < 1 || data.round > GameFlow.MaxRounds) return null; return data;
+        // 版本不符 / 回合越界不动文件：将来做迁移时还要读它，删了才是真的丢档。
+        if (data.version != 1 || data.round < 1 || data.round > GameFlow.MaxRounds) return null; return data;
     }
     // 把读不出来的存档改名成 .bad，避免它一直挡住「新开一局」。
     private static void Quarantine() {
