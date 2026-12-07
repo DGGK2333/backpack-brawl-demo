@@ -13,7 +13,7 @@
 | 实机冒烟 | ✅ 启动 18 秒：进程存活、`Player.log` **0 异常 0 警告**、`settings.json` 正常落盘 |
 | 自测 | ✅ `[QASelfTest] RESULT: PASS (52 项检查)` |
 | 布局审计 | ✅ 逐屏 `RESULT: PASS`（786→783 节点、314→321 文本、45 按钮） |
-| 修掉的真缺陷 | 6 类，见第二节；其中 1 类是每帧抛异常的运行时故障 |
+| 修掉的真缺陷 | 9 类，见第二节；含 1 类每帧抛异常的运行时故障、2 类成就/文案逻辑错 |
 | 字体授权 | ✅ 阻塞项解除：Noto Sans SC（SIL OFL 1.1），随包附 `OFL.txt` |
 | 第三方依赖 | ✅ 移除许可未确认的 UOS Launcher |
 | 商店素材 | ✅ 7 张胶囊/头图 + 7 张 1920×1080 截图，尺寸合 Steamworks 规范 |
@@ -38,6 +38,16 @@
 5. **UOS Launcher 让工程编译失败**：删掉 `Assets/UOSLauncherEncrypt` 后包缓存里的 `cn.unity.uos.launcher` 仍引用 `Unity.UOS.Encrypt`，编译报错。已连 `manifest.json`、`packages-lock.json` 与包缓存一起清掉。
 
 6. **打包脚本用模态对话框报结果**：成功/失败都 `DisplayDialog`，无人值守时把编辑器主线程卡死（本轮就卡过一次，MCP 直接失联）。已全部改成日志，只在非 BatchMode 时打开输出目录。
+
+7. **「传说在手」成就会被记到对手头上**
+   `SpawnEnemy()` 里随机出对手装备时，只要对手刷出传奇装备就 `SteamBridge.Unlock(LegendaryFound)`——玩家什么都没做，成就已经点亮。这是成就系统的信用问题，上架后被玩家发现比崩溃更难解释。
+   修法：从对手生成路径移除，改到 `CheckBagAchievement()` 里扫**玩家自己的背包**。
+
+8. **结算与暂停面板把「最高回合」标成了「最高连击」**
+   `RunFooter()` 与 `PauseRecordText()` 都拿 `Loc.L.BestCombo` 的文案去显示 `RunRecords.BestRound`，中英文都会显示成「最高连击 3」这种自相矛盾的内容。
+   修法：`Loc` 新增 `BestRound`（最高回合／Best round），两处改用它。
+
+9. **两个空方法假装在工作**：`MainUIManager.SyncVolumeFromAudio()` 与 `RefreshPower()` 都是空体，而 `RefreshEverything()` 每次都在调 `RefreshPower()`——读代码的人会以为战力有刷新逻辑。已删除并清掉调用点。
 
 ---
 
@@ -107,7 +117,7 @@ Build/Steam/BackpackBrawl/，98 MB
 find Assets -name "*.cs" -newer .../Assembly-CSharp.dll → 空
 
 # 实机冒烟（18 秒）
-进程存活、响应正常；Player.log Exception/Error = 0、Warning = 0；settings.json 已写出
+进程存活、响应正常；Player.log Exception/Error = 0、Warning = 0；Loc 文案表长度校验 0 条不匹配；settings.json 已写出
 ```
 
 仍需人工确认或本会话做不了的：
