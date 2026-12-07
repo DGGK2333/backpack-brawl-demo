@@ -24,7 +24,7 @@ public static class SteamStoreAssets {
     };
     private static readonly string[] ScreenshotSources = {
         "Screenshots/ui_prep.png", "Screenshots/ui_battle.png", "Screenshots/v03_result.png",
-        "Screenshots/v04_pause.png", "Assets/Screenshots/shot_main.png", "Assets/Screenshots/shot_choice.png", "Assets/Screenshots/shot_help.png"
+        "Screenshots/v04_pause.png", "Assets/Screenshots/shot_main.png"
     };
     [MenuItem("BackpackDemo/8. Build Store Assets")]
     public static void BuildStoreAssets() {

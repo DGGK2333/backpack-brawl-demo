@@ -7,3 +7,5 @@ UserSettings/
 *.csproj
 *.sln
 *.user
+Logs/
+tools/*.ps1
