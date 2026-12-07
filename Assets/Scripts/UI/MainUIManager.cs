@@ -27,6 +27,8 @@ public class MainUIManager : MonoBehaviour {
         if (toastRoot != null) toastRoot.SetAsLastSibling(); if (transitionLayer != null) transitionLayer.SetAsLastSibling();
     }
     private const float TopBarH = 56f, Margin = 24f;
+    // 从暂停菜单打开的弹层：关掉之后要把暂停面板放回来。
+    private bool modalFromPause;
     private Canvas canvas;
     private RectTransform root, dragLayer, toastRoot, transitionLayer;
     private CanvasGroup transitionGroup;
@@ -97,9 +99,12 @@ public class MainUIManager : MonoBehaviour {
         AchievementState.Unlocked -= OnAchievementUnlocked;
         if (title != null) {
             title.NewRunClicked -= RaiseNewRun; title.ContinueClicked -= RaiseContinue; title.SettingsClicked -= ShowSettings;
-            title.CodexClicked -= ShowCodex; title.QuitClicked -= RaiseQuit;
+            title.CodexClicked -= ShowCodex; title.QuitClicked -= RaiseQuit; title.LanguageClicked -= ToggleLanguage;
             title.AchievementsClicked -= ShowAchievements; title.CreditsClicked -= ShowCredits;
         }
+        if (codexPanel != null) codexPanel.CloseRequested -= HideCodex;
+        if (achievementsPanel != null) achievementsPanel.CloseRequested -= HideAchievements;
+        if (helpPanel != null) helpPanel.CloseRequested -= HideHelp;
         if (settings != null) {
             settings.CloseRequested -= HideSettings; settings.Changed -= RaiseSettingsChanged; settings.Adjusted -= ApplyAudioSettings;
         }
@@ -146,9 +151,13 @@ public class MainUIManager : MonoBehaviour {
         if (transitionLayer != null) transitionLayer.SetAsLastSibling(); prep.TidyClicked += RaiseTidy; prep.StartBattleClicked += RaiseStartBattle;
         prep.PlayerHover += OnPlayerItemHover; prep.EnemyHover += OnEnemyItemHover; prep.ShopHover += OnShopHover; battle.SkipClicked += RaiseSkip;
         settings.CloseRequested += HideSettings;
+        // 面板的「关闭」按钮回到这里，UIFocus.Push/Pop 才配对
+        codexPanel.CloseRequested += HideCodex; achievementsPanel.CloseRequested += HideAchievements;
+        helpPanel.CloseRequested += HideHelp;
         // 设置面板只声明「变了」：离散改动走 SettingsChanged（应用 + 落盘），音量拖动只即时改音频。
         settings.Changed += RaiseSettingsChanged; settings.Adjusted += ApplyAudioSettings;
         title.NewRunClicked += RaiseNewRun; title.ContinueClicked += RaiseContinue; title.SettingsClicked += ShowSettings;
+        title.LanguageClicked += ToggleLanguage;
         title.CodexClicked += ShowCodex; title.QuitClicked += RaiseQuit; ShowPrepImmediate();
         title.AchievementsClicked += ShowAchievements; title.CreditsClicked += ShowCredits;
     }
@@ -344,14 +353,14 @@ public class MainUIManager : MonoBehaviour {
         pauseRestart = PauseButton(buttons, 1, Loc.T(Loc.L.PauseRestart), UIFactory.L(1f, 1f, 1f, 0.08f), UIFactory.TextSoft, OnRestartPressed);
         pauseRestartLabel = pauseLabels[1] = Label(pauseRestart);
         pauseLabels[2] = Label(PauseButton(buttons, 2, Loc.T(Loc.L.PauseHelp), UIFactory.L(1f, 1f, 1f, 0.08f), UIFactory.TextSoft,
-            () => { HidePauseForModal(); RaisePause(); HelpClicked?.Invoke(); }));
+            () => OpenFromPause(() => HelpClicked?.Invoke())));
         pauseLabels[3] = Label(PauseButton(buttons, 3, Loc.T(Loc.L.PauseCodex), UIFactory.L(1f, 1f, 1f, 0.08f), UIFactory.TextSoft,
-            () => { HidePauseForModal(); RaisePause(); ShowCodex(); }));
+            () => OpenFromPause(ShowCodex)));
         pauseLabels[4] = Label(PauseButton(buttons, 4, Loc.T(Loc.L.PauseQuit), UIFactory.L(1f, 1f, 1f, 0.08f), UIFactory.TextSoft, RaiseQuitToMenu));
         pauseLabels[6] = Label(PauseButton(buttons, 6, Loc.T(Loc.L.PauseAchievements), UIFactory.L(1f, 1f, 1f, 0.08f), UIFactory.TextSoft,
-            () => { HidePauseForModal(); RaisePause(); ShowAchievements(); }));
+            () => OpenFromPause(ShowAchievements)));
         pauseLabels[5] = Label(PauseButton(buttons, 5, Loc.T(Loc.L.SettingsTitle), UIFactory.L(1f, 1f, 1f, 0.08f), UIFactory.TextSoft,
-            () => { HidePauseForModal(); RaisePause(); ShowSettings(); }));
+            () => OpenFromPause(ShowSettings)));
         pauseRecords = UIFactory.Paragraph(cardRt, "Records", "", 11f, UIFactory.TextFaint, TextAlignmentOptions.Top);
         RectTransform rr = pauseRecords.rectTransform; rr.anchorMin = new Vector2(0f, 0f); rr.anchorMax = new Vector2(1f, 0f);
         rr.pivot = new Vector2(0.5f, 0f); rr.offsetMin = new Vector2(UIFactory.S5, 74f); rr.offsetMax = new Vector2(-UIFactory.S5, 128f);
@@ -369,6 +378,17 @@ public class MainUIManager : MonoBehaviour {
     }
     private static TextMeshProUGUI Label(Button b) { return b != null ? b.GetComponentInChildren<TextMeshProUGUI>() : null; }
     private void HidePauseForModal() { pauseLayer.gameObject.SetActive(false); }
+    // 暂停菜单里打开弹层：只把暂停面板收起来，时钟继续保持 0。
+    // 之前这里顺手 RaisePause()，等于把游戏切回播放——站在设置/图鉴后面战斗会继续打。
+    private void OpenFromPause(Action show) {
+        if (show == null) return; modalFromPause = true;
+        if (pauseLayer != null) pauseLayer.gameObject.SetActive(false); show();
+    }
+    // 弹层关掉之后把暂停面板放回来（只有从暂停菜单进的弹层才会走这里）。
+    private void RestorePauseLayer() {
+        if (!modalFromPause) return; modalFromPause = false;
+        if (pauseLayer == null) return; pauseLayer.gameObject.SetActive(true); UIFocus.Select(pauseRestart);
+    }
     private void RaiseQuitToMenu() { pauseLayer.gameObject.SetActive(false); QuitToMenuClicked?.Invoke(); }
     // 重开要点两次：手滑一下不会把整局背包清掉。
     private void OnRestartPressed() {
@@ -425,7 +445,7 @@ public class MainUIManager : MonoBehaviour {
         if (settings == null) return; UIFocus.Push(); settings.Show(GameSettings.Current); BringToFront(settings.Layer);
     }
     public void HideSettings() {
-        if (settings == null || !settings.Visible) return; settings.Hide(); GameSettings.Current.Save(); UIFocus.Pop();
+        if (settings == null || !settings.Visible) return; settings.Hide(); GameSettings.Current.Save(); UIFocus.Pop(); RestorePauseLayer();
     }
     // 拖动音量滑条时只把音频推下去，不碰分辨率也不写盘。
     private void ApplyAudioSettings() { GameSettings.Current.ApplyAudio(); ApplySettings(); }
@@ -439,9 +459,9 @@ public class MainUIManager : MonoBehaviour {
         GameAudio.Volume = value; GameSettings.Current.masterVolume = value; SettingsChanged?.Invoke();
     }
     public void ShowCodex() { if (codexPanel == null) return; UIFocus.Push(); codexPanel.Show(); BringToFront(codexPanel.Layer); }
-    public void HideCodex() { if (codexPanel == null || !codexPanel.Visible) return; codexPanel.Close(); UIFocus.Pop(); }
+    public void HideCodex() { if (codexPanel == null || !codexPanel.Visible) return; codexPanel.Close(); UIFocus.Pop(); RestorePauseLayer(); }
     public void ShowAchievements() { if (achievementsPanel == null) return; UIFocus.Push(); achievementsPanel.Show(); BringToFront(achievementsPanel.Layer); }
-    public void HideAchievements() { if (achievementsPanel == null || !achievementsPanel.Visible) return; achievementsPanel.Close(); UIFocus.Pop(); }
+    public void HideAchievements() { if (achievementsPanel == null || !achievementsPanel.Visible) return; achievementsPanel.Close(); UIFocus.Pop(); RestorePauseLayer(); }
     // 制作名单：复用结果弹层，关闭按钮就是「确定」。
     private void ShowCredits() {
         ShowOverlay(Loc.T(Loc.L.CreditsTitle), Loc.T(Loc.L.CreditsBody), "", Loc.T(Loc.L.Close), null, UIFactory.Gold);
@@ -452,11 +472,17 @@ public class MainUIManager : MonoBehaviour {
     public void ShowHelp(string title, string body, string label = null, string footer = "") {
         if (helpPanel == null) return; UIFocus.Push(); helpPanel.Show(title, body, label, footer); BringToFront(helpPanel.Layer);
     }
-    public void HideHelp() { if (helpPanel == null || !helpPanel.Visible) return; helpPanel.Close(); UIFocus.Pop(); }
+    public void HideHelp() { if (helpPanel == null || !helpPanel.Visible) return; helpPanel.Close(); UIFocus.Pop(); RestorePauseLayer(); }
     public void ShowChoices(string title, string body, IList<int> ids) {
         if (choiceOverlay == null) return; UIFocus.Push(); choiceOverlay.Show(title, body, ids); BringToFront(choiceOverlay.Layer);
     }
     public void HideChoices() { if (choiceOverlay == null || !choiceOverlay.Visible) return; choiceOverlay.Hide(); UIFocus.Pop(); }
+    // 标题界面右上角的一键语言切换：不用进设置也能换。
+    public void ToggleLanguage() {
+        GameSettings s = GameSettings.Current;
+        s.SetLanguage(s.language == GameLanguage.Zh ? GameLanguage.En : GameLanguage.Zh);
+        GameSettings.Current.Save();
+    }
     public void SetSkipVisible(bool visible) {
         skipArmed = visible; if (battle != null) battle.SetSkipInteractable(visible);
     }

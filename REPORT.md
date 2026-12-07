@@ -102,3 +102,87 @@ Responding=True，窗口标题 BackpackBrawl；Player.log Exception = 0
 3. **宣传片**：Steam 要求 30–60 秒实机录制，仍需另录。
 4. **数值长局平衡**：曲线未动，建议真人试玩一次。
 5. **审美定稿**：本会话无图像输入能力，视觉判断仍来自运行时量化审计（越界 / 溢出 / 字号 / 对比度 / 遮挡 / 缺字形）与结构，配色与排版取舍需人或美术拍板。
+
+---
+
+## 六、第五轮：发布前的最后一遍
+
+日期：2026-12-07　触发：真机试玩反馈「找不到切换成中文的选项」
+
+### 先说反馈本身
+
+设置面板底部确实写着一行「语言：中文 / English」，代码也在。但**那一行是坏的**：`OptionRow` 用行的 `sizeDelta.x` 当行宽算按钮宽度，而行是拉伸锚点，`sizeDelta.x` 恒为 `-2×16 = -32`。于是算出来的按钮宽度是负数 —— 语言行 `-18px`、帧率行 `-8.7px`、分辨率行 `-9.6px`、窗口模式行 `-57.3px`。负尺寸的 Rect 既画不出来（或糊在行首），`Rect.Contains` 也恒为 false，所以**整个「显示」区加语言项全是点不动的死控件**。玩家能看见「Language」这个词，看见「中文 / English」几个字的碎片，但点不了 —— 就是「没有切换成中文的选项」的由来。
+
+顺带：`Build/` 下还留着一个 12 月 6 日的旧包（`Build/BackpackDemo.exe`），那个包里连语言行都没有。两个 exe、没有说明，看错一个就得出不同结论。本轮的旧包已删除，`Build/` 下只剩 `Build/Steam/BackpackBrawl/`。
+
+### 这一轮修掉的
+
+**可用性（3 个发布阻塞）**
+
+1. `SettingsScreen.OptionRow` 负宽度 → 改用 `HorizontalLayoutGroup` 分配宽度，语言 / 窗口模式 / 分辨率 / 帧率四行全部恢复可点（实测四行每个按钮 `rect.width > 0` 且 `RectangleContainsScreenPoint` 为 true）。
+2. 出售区判定用错坐标：拿幽灵图的左上角（比指针高几十像素）去撞一条贴屏幕底部的 34px 细条，1 格物品只有窗口最下面 63px 能触发、3 格物品根本卖不掉。改为**指针判出售区、幽灵角判格子**。
+3. 拖到背包外松手会被 `Clamp` 吸到最近的边格（丢在商店 / 顶栏 / 对手预览上，物品自己跳进背包）。改为出界即不落格。
+
+**正确性（6 个）**
+
+4. 暂停菜单里打开设置 / 图鉴 / 成就 / 帮助会顺手 `RaisePause()`，等于把时钟切回播放 —— 站在面板后面战斗继续打，关掉面板回来可能已经输了。改为只藏面板、`timeScale` 保持 0，关掉面板自动放回。
+5. 语言整体重建界面时，`ChoiceOverlay` / `CodexPanel` / `BattleScreen` 的 Build 只 `Add` 不 `Clear`，旧按钮已销毁 → 下一次 `Show()` 直接 `MissingReferenceException`。三处补 `Clear()`。
+6. 读档 `enemyItems` 判空失效（`JsonUtility` 会跑字段初始化，永远非 null）→ 老存档读出来是一只空手对手，白送一回合。改为 `Count > 0` 才按存档重建。
+7. `ShowTitle()` 不停转场协程：开战后 0.4 秒内退到主菜单，转场中途那一帧仍会把战斗拉起来并在标题下打完。
+8. `SaveRun()` 没有 `inBattle` 保护：输了之后 Alt-Tab / 暂停都会把「必输的一回合」写成存档点，可以无限重试。改为战斗中不落盘。
+9. 出售路径先 `RemoveItem` 再问能不能卖，战斗中/结算后拖去出售区 → 物品没了、钱也没给。改为先判 `CanSell`。
+
+**数据兜底（3 个）**
+
+10. `RunRecords` 读坏时和「没文件」等价处理，下一次 `Save()` 用全 0 覆盖历史最好成绩。改为读到坏档先隔离 `.bad`。
+11. `AchievementState` 隔离坏档时 `.bad` 已存在会 `File.Move` 抛异常，坏档永远留在原地每次启动都踩。改为先删旧 `.bad`。
+12. 胜利后的祝福在转场结束后才摇，转场中被掐就白丢一次成长。改为先摇再落盘。
+
+**健壮性（2 个）**
+
+13. `BattleSim.Step` 没有超时出口，格挡/再生堆满的局会一直挂着「决斗加时」不结束。补 85 秒硬上限，按剩余生命比例判。
+14. `SteamBridge.RunCallbacks` 一次反射异常就把整个 Steam 会话判死。改为只吞当前这次。
+
+**本地化与可发现性**
+
+15. 「中文 / English」原本硬编码在 UI 里，补 `SettingsLangZh/En` 到文案表。
+16. 语言行提到设置面板**第一行**（原来在最底下），面板整体改为可滚动（`RectMask2D` + `ScrollRect`，内容高度随行数），矮窗口 / 超宽屏也不会把选项挤出可点范围。
+17. 标题界面右上角加一键语言切换（按钮写「点过去的那门语言」）。
+18. 存档是英文时，界面在 `Awake` 里先按默认中文搭好，标题与所有面板会停在中文 —— 补 `RebuildTexts()`，启动即按当前语言重刷。
+19. 在设置里点语言后整个面板曾会消失（重建把它藏起来了），改为重建后放回面板。
+
+### 验证
+
+```
+# 编译
+read_console(types=error) → 0 条
+
+# 设置面板行宽（运行期实测）
+Lang   Label=132.0  O0=234.0  O1=234.0   （全部 hit=True）
+Window Label=158.0  O0/O1/O2=146.0
+Res    O0..O4=118.4    Fps O0..O5=98.0
+
+# 语言往返
+标题右上角：En → 点一下 → Zh（标题按钮同步变中文）
+设置内点 English：Loc=En、面板仍在（settingsVisible=True）、内容整体变英文
+再点中文：Loc=Zh
+
+# 暂停菜单 + 弹层（timeScale 应恒为 0）
+暂停 timeScale=0 → 开设置 timeScale=0 pauseLayer=False → 关设置 pauseLayer=True timeScale=0
+→ 开图鉴 timeScale=0 → 点 X pauseLayer=True timeScale=0 → 继续 timeScale=1
+
+# 出售区 / 边界
+指针在出售区（幽灵角高 30px）PreviewDrop=True；网格右侧外 200px → False；网格中心 → True 且 HasValidDrop=True
+
+# 自检与布局审计（英文状态、切语言重建 3 次之后）
+[QASelfTest] RESULT: PASS (52 项检查)
+[QALayoutAudit] 两遍均 PASS
+
+# 出包
+全量重建 Build/Steam/BackpackBrawl（自检通过），Player.log 异常 0
+```
+
+### 仍未解决
+
+- 第 1 节之外的老问题（手柄动背包、Steamworks 未接入、宣传片、数值长局）不变。
+- 物品图鉴 / 成就面板的滚动区没有滚轮以外的操作方式，手柄只能逐项导航。

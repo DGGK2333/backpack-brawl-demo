@@ -10,6 +10,8 @@ public class HelpPanel : MonoBehaviour {
     private TextMeshProUGUI confirmLabel;
     private CanvasGroup group;
     public event Action Closed;
+    // 「确定」交回 MainUIManager，保证 UIFocus.Push/Pop 配对。
+    public event Action CloseRequested;
     public bool Visible => root != null && root.gameObject.activeSelf;
     public RectTransform Layer => root;
     public void Build(RectTransform host) {
@@ -38,7 +40,7 @@ public class HelpPanel : MonoBehaviour {
         cr.pivot = new Vector2(0.5f, 0f); cr.anchoredPosition = new Vector2(0f, UIFactory.S4); cr.sizeDelta = new Vector2(220f, 44f);
         confirmLabel = confirm.GetComponentInChildren<TextMeshProUGUI>();
         confirm.onClick.AddListener(() => {
-            GameAudio.Play(Sfx.Click, 0.8f); Close();
+            GameAudio.Play(Sfx.Click, 0.8f); if (CloseRequested != null) CloseRequested(); else Close();
         });
         root.gameObject.SetActive(false);
     }

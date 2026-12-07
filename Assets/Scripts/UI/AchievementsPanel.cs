@@ -5,6 +5,8 @@ using TMPro;
 // 成就面板：6 项成就的解锁状态一览，标题界面与暂停菜单都能打开。
 // 之前成就只有 Loc 文案与解锁调用，没有任何地方能看见，玩家拿不到反馈。
 public class AchievementsPanel : MonoBehaviour {
+    // 关闭按钮交回 MainUIManager，保证 UIFocus.Push/Pop 配对。
+    public event System.Action CloseRequested;
     private RectTransform root, content;
     private CanvasGroup group;
     private TextMeshProUGUI title, progress;
@@ -29,7 +31,7 @@ public class AchievementsPanel : MonoBehaviour {
         progress.verticalAlignment = VerticalAlignmentOptions.Middle;
         close = UIFactory.Button(ft, "Close", Loc.T(Loc.L.Close), UIFactory.L(1f, 1f, 1f, 0.08f), UIFactory.TextSoft, 12, 12f);
         UIFactory.PlaceRight((RectTransform)close.transform, UIFactory.S5, UIFactory.S3, 88f, 30f);
-        close.onClick.AddListener(() => { GameAudio.Play(Sfx.Click, 0.8f); Close(); });
+        close.onClick.AddListener(() => { GameAudio.Play(Sfx.Click, 0.8f); if (CloseRequested != null) CloseRequested(); else Close(); });
         RectTransform viewport = UIFactory.Node("Viewport", ft);
         UIFactory.FillRegion(viewport, UIFactory.S5, 80f, UIFactory.S5, UIFactory.S5); viewport.gameObject.AddComponent<RectMask2D>();
         content = UIFactory.Node("Content", viewport);

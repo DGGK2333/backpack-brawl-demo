@@ -136,6 +136,9 @@ public class BattleSim {
     public const float MaxStep = 0.05f;
     // 超过这个秒数后伤害开始滚雪球，保证任何构筑都打得完。
     public const float SuddenDeathAfter = 35f;
+    // 硬上限：加时到这一步还没死人就直接按剩余生命比例判。没有它的话，
+    // 格挡/再生堆到极端的局会一直僵在那里，天空挂着「决斗加时」却永远不结束。
+    public const float OvertimeLimit = 85f;
     public event Action<BattleUnit, CombatSlot> OnSlotFired;
     public event Action<Character, float, bool> OnDamageDealt;
     public event Action<CombatLog> OnLog;
@@ -192,6 +195,8 @@ public class BattleSim {
                 suddenDeathAnnounced = true;
                 Log("<color=#FFC94D><b>" + Loc.T(Loc.L.SuddenDeath) + "</b></color>");
             }
+            // 加时到硬上限：按剩余生命比例收场，任何构筑都一定打得完
+            if (Elapsed >= OvertimeLimit) { Finish(); return; }
             Player.TickPassive(slice, this); Enemy.TickPassive(slice, this);
             if (!Player.IsAlive || !Enemy.IsAlive) { Finish(); return; }
             Player.TickSlots(slice, this, Enemy);

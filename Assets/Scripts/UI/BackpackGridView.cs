@@ -6,6 +6,8 @@ using UnityEngine.UI;
 // 背包网格视图：格子底纹、物品块、拖放落点校验、合成判定、共鸣高亮、出售区。 只读模型、只发事件，不改模型——所有写操作由 <see cref="CommitDrop"/> 提交后由外部重算。
 public class BackpackGridView : MonoBehaviour {
     public event Action<Item> SellRequested;
+    // 能不能卖（战斗中 / 结算后不能）。由外部接线；没接线时一律当能卖。
+    public Func<Item, bool> CanSell;
     public event Action Changed;
     public event Action<string> Message;
     public event Action<Item, bool> HoverChanged;
@@ -103,34 +105,43 @@ public class BackpackGridView : MonoBehaviour {
         // 局部坐标原点在 pivot（中心）；先折算成「左上角为原点」的像素，再取整，
         // 否则指针指哪都偏半格，只有中间一小片能放下。
         float px = local.x + root.rect.width * 0.5f, py = -local.y + root.rect.height * 0.5f;
+        // 落在网格外面就别再 clamp 回来：否则丢在商店 / 顶栏 / 对手预览上松手，
+        // 物品会被吸到最边上那一格，看起来像「随手一扔自己跑进去」。
+        float span = gridSize * cellSize; if (px < 0f || py < 0f || px >= span || py >= span) return false;
         int gx = Mathf.FloorToInt(px / cellSize), gyTop = Mathf.FloorToInt(py / cellSize);
         // 抓到的是物品中段时，让物品左上角仍然落在指针格，避免整体偏出边界
         gx = Mathf.Clamp(gx, 0, Mathf.Max(0, gridSize - w)); gyTop = Mathf.Clamp(gyTop, 0, Mathf.Max(0, gridSize - h)); modelX = gx;
         modelY = gridSize - gyTop - h; return true;
     }
     // 拖拽预览：算出落点、是否合法、是否可合成。
-    public bool PreviewDrop(Item item, Vector2 screenPos, bool rotated) {
+    // pointer 是真实指针（判定出售区），anchor 是幽灵图左上角（判定格子）。
+    public bool PreviewDrop(Item item, Vector2 pointer, Vector2 anchor, bool rotated) {
         lastInside = false; lastValid = false; ClearMergeHighlight(); HideHighlight(); SetSellZoneActive(false);
-        if (model == null || item == null) return false; overSell = IsOverSellZone(screenPos); SetSellZoneActive(overSell);
+        if (model == null || item == null) return false;
+        // 出售区必须用指针判定：幽灵图的角在抓取点上方几十像素，拿它去比一条贴着屏幕底部的细条，
+        // 大到 3 格的物品永远够不到（以前就是这么卖的失败）。
+        overSell = IsOverSellZone(pointer); SetSellZoneActive(overSell);
         int w = rotated ? item.data.gridHeight : item.data.gridWidth, h = rotated ? item.data.gridWidth : item.data.gridHeight; int gx, gy;
-        if (!TryGetCellAt(screenPos, w, h, out gx, out gy)) return false; lastInside = true; lastX = gx; lastY = gy;
+        if (!TryGetCellAt(anchor, w, h, out gx, out gy)) { lastValid = overSell && SellAllowed(item); return lastValid; }
+        lastInside = true; lastX = gx; lastY = gy;
         // 落在同名物品上优先判合成
         // gy 已经是模型坐标里的底行，指针所在格是顶行 gy + h - 1。
         // 之前这里又翻了一次屏幕行：拖到同名物品上几乎合不了，偶尔还会合到镜像位置。
         Item under = model.GetItem(gx, gy + h - 1);
-        if (under != null && under != item && under.CanMergeWith(item)) {
+        if (!overSell && under != null && under != item && under.CanMergeWith(item)) {
             mergeTarget = under; lastValid = true; int ox, oy; model.TryGetOrigin(under, out ox, out oy);
             PaintHighlight(ox, gridSize - oy - under.GetGridHeight(), under.GetGridWidth(), under.GetGridHeight(), MergeTint);
             if (tileMap.ContainsKey(under)) tileMap[under].SetMergeState(true); return true;
         }
+        if (overSell) { lastValid = SellAllowed(item); return lastValid; }
         bool ok = model.CanPlace(item, gx, gy, rotated, item);
-        if (overSell) { lastValid = true; return true; }
         lastValid = ok; PaintHighlight(gx, gridSize - gy - h, w, h, ok ? Valid : Invalid); return ok;
     }
+    private bool SellAllowed(Item item) { return SellRequested != null && (CanSell == null || CanSell(item)); }
     // 提交落点。返回是否消耗了一次拖拽（true 表示已处理，调用方不必再回滚）。
     public bool CommitDrop(Item item, bool rotated) {
         if (model == null || item == null) return false;
-        if (overSell && SellRequested != null) {
+        if (overSell && SellAllowed(item)) {
             int x, y;
             if (model.TryGetOrigin(item, out x, out y)) {
                 model.RemoveItem(item); SellRequested(item); Changed?.Invoke(); return true;
@@ -146,7 +157,7 @@ public class BackpackGridView : MonoBehaviour {
     }
     // 商店拖拽用：按 ItemData 预览落点（还没有物品实例）。
     public bool PreviewDropPreview(Vector2 screenPos, bool rotated, ItemData data) {
-        if (data == null) return false; Item probe = new Item(data); return PreviewDrop(probe, screenPos, rotated);
+        if (data == null) return false; Item probe = new Item(data); return PreviewDrop(probe, screenPos, screenPos, rotated);
     }
     // 把上一次的合成高亮撤掉。物品被合掉之后 tileMap 里已经没它了，所以要先判空。
     private void ClearMergeHighlight() {
@@ -186,7 +197,7 @@ public class BackpackGridView : MonoBehaviour {
     }
     public void UpdateDrag(PointerEventData eventData) {
         if (!draggingActive || ghost == null) return; ghost.Follow(eventData.position, grabOffset);
-        PreviewDrop(dragItem, GhostAnchor(eventData.position), dragRotated);
+        PreviewDrop(dragItem, eventData.position, GhostAnchor(eventData.position), dragRotated);
     }
     private void Update() {
         // StandaloneInputModule 只在指针真的移动的帧发 OnDrag，
@@ -194,17 +205,22 @@ public class BackpackGridView : MonoBehaviour {
         if (!draggingActive || dragItem == null) return;
         if (Input.GetKeyDown(KeyCode.R) || Input.GetMouseButtonDown(1)) {
             dragRotated = !dragRotated; ghost.Apply(dragItem.data, dragRotated, cellSize); GameAudio.Play(Sfx.Rotate, 0.7f);
-            PreviewDrop(dragItem, GhostAnchor(Input.mousePosition), dragRotated);
+            PreviewDrop(dragItem, Input.mousePosition, GhostAnchor(Input.mousePosition), dragRotated);
         }
     }
     public void EndDrag(ItemTile tile, PointerEventData eventData) {
         if (!draggingActive || dragItem == null) { CancelDrag(); return; }
-        Item moving = dragItem; bool rotated = dragRotated; PreviewDrop(moving, GhostAnchor(eventData.position), rotated);
-        bool handled = CommitDrop(moving, rotated); if (!handled && lastInside && !overSell) ReportDropFailure(moving); FinishDrag(); RefreshTiles();
+        Item moving = dragItem; bool rotated = dragRotated;
+        PreviewDrop(moving, eventData.position, GhostAnchor(eventData.position), rotated);
+        bool handled = CommitDrop(moving, rotated);
+        if (!handled && (lastInside || overSell)) ReportDropFailure(moving);
+        FinishDrag(); RefreshTiles();
         if (Changed != null) Changed();
     }
     private void ReportDropFailure(Item item) {
         if (Message == null) return;
+        // 丢在出售区却卖不出去：直接说原因，不留「东西凭空消失」的可能
+        if (overSell) { Message(Loc.T(Loc.L.ToastCannotSell)); GameAudio.Play(Sfx.Error, 0.7f); return; }
         if (mergeTarget != null) { Message(Loc.T(Loc.L.ToastStackFull, item.MaxStack)); return; }
         Message(Loc.T(Loc.L.ToastRotateToFit)); GameAudio.Play(Sfx.Error, 0.7f);
     }

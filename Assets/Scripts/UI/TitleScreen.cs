@@ -9,6 +9,10 @@ public class TitleScreen : MonoBehaviour {
     private Button continueButton, newRunButton;
     private TextMeshProUGUI lastRunLabel, subtitle, versionLabel, titleLabel;
     private Button creditsButton;
+    // 右上角的一键语言切换：不用进设置也能换语言。
+    private Button langButton;
+    private TextMeshProUGUI langLabel;
+    public event Action LanguageClicked;
     public event Action NewRunClicked;
     public event Action ContinueClicked;
     public event Action SettingsClicked;
@@ -53,6 +57,15 @@ public class TitleScreen : MonoBehaviour {
             UIFactory.TextFaint, TextAlignmentOptions.Center);
         RectTransform vr = versionLabel.rectTransform; vr.anchorMin = new Vector2(0f, 0f); vr.anchorMax = new Vector2(1f, 0f);
         vr.pivot = new Vector2(0.5f, 0f); vr.offsetMin = new Vector2(0f, 10f); vr.offsetMax = new Vector2(0f, 30f); root.gameObject.SetActive(false);
+        // 放在列之后建：层级压在上面，右上角这一块点得到
+        langButton = UIFactory.Button(root, "LangToggle", LangToggleLabel(), UIFactory.L(1f, 1f, 1f, 0.08f), UIFactory.TextSoft, 12, 12f);
+        UIFactory.PlaceRight((RectTransform)langButton.transform, UIFactory.S5, UIFactory.S5, 100f, 32f);
+        langLabel = langButton.GetComponentInChildren<TextMeshProUGUI>();
+        langButton.onClick.AddListener(() => { GameAudio.Play(Sfx.Click, 0.8f); if (LanguageClicked != null) LanguageClicked(); });
+    }
+    // 按钮上写「点一下就切过去的那个语言」，而不是当前语言。
+    private static string LangToggleLabel() {
+        return Loc.T(Loc.Current == Lang.En ? Loc.L.SettingsLangZh : Loc.L.SettingsLangEn);
     }
     private Button Make(RectTransform parent, int index, string label, Color bg, Color fg, Action onClick) {
         Button b = UIFactory.Button(parent, "B" + index, label, bg, fg, 16, 18f);
@@ -66,6 +79,7 @@ public class TitleScreen : MonoBehaviour {
     }
     public void Show(bool hasSave, int lastRound) {
         if (root == null) return; root.gameObject.SetActive(true);
+        if (langLabel != null) langLabel.text = LangToggleLabel();
         lastRunLabel.text = hasSave ? Loc.T(Loc.L.MenuLastRun, lastRound) : Loc.T(Loc.L.MenuQuitHint);
         // 只改底色不改文字色的话，置灰的「继续」看起来还是可点的
         UIFactory.SetEnabled(continueButton, hasSave, UIFactory.A(UIFactory.Gold, 0.22f), UIFactory.Gold, UIFactory.BuyLockedFg);
@@ -80,6 +94,7 @@ public class TitleScreen : MonoBehaviour {
             Loc.T(Loc.L.MenuCodex), Loc.T(Loc.L.MenuCredits), Loc.T(Loc.L.MenuAchievements), Loc.T(Loc.L.MenuQuit)
         };
         for (int i = 0; i < labels.Length && i < keys.Length; i++) labels[i].text = keys[i];
+        if (langLabel != null) langLabel.text = LangToggleLabel();
     }
     private TextMeshProUGUI[] buttonsOf() {
         // 必须从本界面的 root 往下找：transform 是 MainUIManager 所在的 GameObject，

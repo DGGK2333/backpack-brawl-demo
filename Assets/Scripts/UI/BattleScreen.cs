@@ -31,6 +31,8 @@ public class BattleScreen : MonoBehaviour {
         public TextMeshProUGUI Name;
     }
     public void Build(RectTransform host) {
+        // BuildUI 会重跑这里（切语言），旧的武器卡已销毁：不清表就会遍历到已销毁对象
+        playerCards.Clear(); enemyCards.Clear();
         root = UIFactory.Node("BattleScreen", host);
         UIFactory.Stretch(root); BuildSide(true); BuildSide(false); BuildCenter();
         fxLayer = UIFactory.Node("FX", root);

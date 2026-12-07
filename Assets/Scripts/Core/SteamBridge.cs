@@ -44,7 +44,8 @@ public static class SteamBridge {
     // 每帧调用，Steam 才能回执成就写入。
     public static void RunCallbacks() {
         if (!ready || runCallbacks == null) return;
-        try { runCallbacks.Invoke(null, null); } catch (Exception) { ready = false; }
+        // 单次回调抛异常不该把整个 Steam 会话判定为不可用：成就与统计都还指望着它
+        try { runCallbacks.Invoke(null, null); } catch (Exception) { }
     }
     public static void Unlock(string achievementId) {
         Ensure(); if (!ready || unlock == null || string.IsNullOrEmpty(achievementId)) return;

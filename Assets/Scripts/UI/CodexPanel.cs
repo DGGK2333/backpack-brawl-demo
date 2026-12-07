@@ -4,6 +4,9 @@ using UnityEngine.UI;
 using TMPro;
 // 装备图鉴：全部物品按类型筛选浏览。打开即视为解锁「博览群书」。
 public class CodexPanel : MonoBehaviour {
+    // 「关闭」按钮统一交回 MainUIManager：焦点栈的 Push/Pop 在那边配对，
+    // 面板自己直接 Close() 会让栈只涨不落，之后键盘/手柄焦点就丢了。
+    public event System.Action CloseRequested;
     private RectTransform root, content;
     private readonly List<Button> filterButtons = new List<Button>(5);
     private readonly List<TextMeshProUGUI> filterLabels = new List<TextMeshProUGUI>(5);
@@ -31,6 +34,8 @@ public class CodexPanel : MonoBehaviour {
     private int shownCount;
     public int CardCount => shownCount;
     public void Build(RectTransform host) {
+        // BuildUI 会重跑这里（切语言），旧筛选按钮已销毁：不清表就会遍历到已销毁对象
+        filterButtons.Clear(); filterLabels.Clear();
         root = UIFactory.Node("Codex", host);
         UIFactory.Stretch(root);
         Image dim = UIFactory.DimLayer(root, "Dim");
@@ -42,7 +47,7 @@ public class CodexPanel : MonoBehaviour {
         title.verticalAlignment = VerticalAlignmentOptions.Middle;
         Button close = UIFactory.Button(ft, "Close", Loc.T(Loc.L.Close), UIFactory.L(1f, 1f, 1f, 0.08f), UIFactory.TextSoft, 12, 12f);
         UIFactory.PlaceRight((RectTransform)close.transform, UIFactory.S5, UIFactory.S3, 88f, 30f);
-        close.onClick.AddListener(() => { GameAudio.Play(Sfx.Click, 0.8f); Close(); });
+        close.onClick.AddListener(() => { GameAudio.Play(Sfx.Click, 0.8f); if (CloseRequested != null) CloseRequested(); else Close(); });
         // 筛选行
         RectTransform filters = UIFactory.Node("Filters", ft);
         UIFactory.InsetTop(filters, UIFactory.S5, UIFactory.S5, 56f, 32f);

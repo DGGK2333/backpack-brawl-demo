@@ -37,10 +37,21 @@ public static class RunRecords {
     }
     private static Data Read() {
         try {
-            if (!File.Exists(Path)) return null; return JsonUtility.FromJson<Data>(File.ReadAllText(Path));
+            if (!File.Exists(Path)) return null;
+            Data read = JsonUtility.FromJson<Data>(File.ReadAllText(Path));
+            if (read != null) return read;
         } catch (Exception e) {
-            Debug.LogWarning("[RunRecords] 读取失败，按空纪录处理: " + e.Message); return null;
+            Debug.LogWarning("[RunRecords] 读取失败，已隔离为 .bad 并按空纪录处理: " + e.Message);
         }
+        // 文件在但读不出来：先留档再当空纪录，否则下一次 Save() 会用全 0 覆盖掉历史最好成绩
+        Quarantine(); return null;
+    }
+    private static void Quarantine() {
+        try {
+            string target = Path; if (!File.Exists(target)) return;
+            string bad = target + ".bad"; if (File.Exists(bad)) File.Delete(bad);
+            File.Move(target, bad);
+        } catch (Exception e) { Debug.LogWarning("[RunRecords] 隔离坏纪录文件失败: " + e.Message); }
     }
     public static void BeginRun() {
         Ensure(); data.runs++; Save();

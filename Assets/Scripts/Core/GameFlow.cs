@@ -75,6 +75,9 @@ public class GameFlow : MonoBehaviour {
         hud.PlayerGrid.SellRequested += OnSellRequested; hud.PlayerGrid.Changed += OnPlayerGridChanged; hud.PlayerGrid.Message += OnGridMessage;
         if (hud.Choices != null) hud.Choices.Chosen += OnBlessingChosen; if (hud.Help != null) hud.Help.Closed += OnHelpClosed;
         BindShopAndGrids(); hud.SetMuted(GameAudio.Muted); RunRecords.Load();
+        // 界面在 Awake 里先按默认语言搭好，语言是从设置文件读出来的：
+        // 玩家存档是英文的话，标题与各面板此刻还是中文，必须按当前语言重刷一遍文案。
+        hud.RebuildTexts();
         // 直接停在标题界面：有存档就把「继续」点亮
         BeginGame(false); ShowTitle();
     }
@@ -84,6 +87,8 @@ public class GameFlow : MonoBehaviour {
         if (hud.PlayerGrid != null) { hud.PlayerGrid.SellRequested -= OnSellRequested; hud.PlayerGrid.Changed -= OnPlayerGridChanged;
             hud.PlayerGrid.Message -= OnGridMessage; hud.PlayerGrid.SellRequested += OnSellRequested; hud.PlayerGrid.Changed += OnPlayerGridChanged;
             hud.PlayerGrid.Message += OnGridMessage; }
+        // 战斗中 / 结算后不能卖：拖到出售区之前就先判定，别把物品从背包里摘掉再报错
+        hud.PlayerGrid.CanSell = item => !inBattle && !runOver;
         if (hud.Shop == null) return; hud.Shop.TryPurchase = TryPurchase; hud.Shop.TryRefresh = TryRefreshShop;
         hud.Shop.TryPurchaseAt = TryPurchaseAt; hud.Shop.PlayerGrid = hud.PlayerGrid; hud.Shop.DragLayer = hud.DragLayer;
         hud.Shop.Refused = message => { if (hud != null) hud.Toast(message); };
@@ -149,6 +154,9 @@ public class GameFlow : MonoBehaviour {
     // ------------------------------------------------------------ 标题 / 新局
     private void ShowTitle() {
         // 回到标题就不能再有活着的战斗，否则它会在标题下背地里打完并结算
+        // 转场协程也要一起掐掉：Start Battle 后 0.4 秒内点「退出到主菜单」，
+        // 转场中途那一下仍然会把战斗拉起来。
+        if (hud != null) hud.CancelTransition();
         combat.StopCombat(); inBattle = false;
         onTitle = true; paused = false; Time.timeScale = 1f; hud.SetPaused(false); hud.HideOverlay(); hud.HideChoices(); hud.SetSkipVisible(false);
         hud.ShowTitle(RunSave.HasSave, RunSave.PeekRound()); GameMusic.SetMood(false);
@@ -189,7 +197,7 @@ public class GameFlow : MonoBehaviour {
         Loc.SetLanguage(GameSettings.Current.language == GameLanguage.En ? Lang.En : Lang.Zh); if (hud == null) return;
         // 转场协程跑在 MainUIManager 上，它引用的图层马上就会被重建掉，必须先停。
         // 用 inBattle 而不是当前屏幕判断要回到哪一屏：转场中途 Screen 还是旧值。
-        IList<string> log = hud.LogLines; bool wasPaused = paused; hud.CancelTransition();
+        IList<string> log = hud.LogLines; bool wasPaused = paused; bool settingsOpen = hud.SettingsVisible; hud.CancelTransition();
         hud.BuildUI(); // 内部先退订再重搭，不会出现重复监听
         BindShopAndGrids(); if (player != null) player.Rename(Loc.T(Loc.L.You)); if (enemy != null) enemy.Rename(EnemyName(round));
         hud.SetReferences(player, enemy, combat, hud.PlayerGrid, hud.EnemyGrid);
@@ -208,6 +216,8 @@ public class GameFlow : MonoBehaviour {
             hud.SetSkipVisible(inBattle); if (paused) hud.SetPaused(true);
         }
         hud.RefreshAll(); hud.PlayerGrid.RefreshTiles(); hud.EnemyGrid.RefreshTiles(); hud.Shop.SetAffordable(gold);
+        // 在设置面板里点语言：界面重搭之后要把面板放回来，否则选项一按就整个消失
+        if (settingsOpen) hud.ShowSettings();
     }
     // ------------------------------------------------------------ 数值
     private CharacterStats PlayerBaseStats() {
@@ -322,7 +332,9 @@ public class GameFlow : MonoBehaviour {
             SpawnEnemy(round); AdvanceOffers(); hud.SetRound(round, MaxRounds); hud.SetGold(gold);
             hud.SetPhase(Loc.T(Loc.L.PhasePrep), UIFactory.Gold);
             hud.SetBattleStatus(enemy.CharacterName + "　" + EnemySummary());
-            hud.SetBattleButton(Loc.T(Loc.L.StartBattle), true); hud.SetRecords(PauseRecordText()); SaveRun(); afterTransition = MaybeOfferBlessing;
+            hud.SetBattleButton(Loc.T(Loc.L.StartBattle), true); hud.SetRecords(PauseRecordText());
+            // 先把祝福摇出来再落盘：转场途中被掐掉也不会白丢这一次成长机会
+            RollPendingBlessing(); SaveRun(); afterTransition = ShowPendingBlessing;
             GameMusic.SetMood(false);
         } else {
             GameAudio.Play(Sfx.Defeat); runOver = true; battleCleared = false; RunSave.Clear(); bool best = RunRecords.Submit(round, false, runCombo, runBestHit, runKills);
@@ -409,14 +421,20 @@ public class GameFlow : MonoBehaviour {
     private void OnGridMessage(string message) {
         if (!string.IsNullOrEmpty(message) && hud != null) hud.Toast(message);
     }
-    private void MaybeOfferBlessing() {
-        if (hud == null || hud.Choices == null || runOver || round > MaxRounds) return; if (UnityEngine.Random.value > Blessings.Chance) return;
+    // 摇出这一场的祝福（只摇，不弹）。先摇再落盘，转场中退出也带得走。
+    private void RollPendingBlessing() {
+        pendingBlessing = null;
+        if (runOver || round > MaxRounds) return; if (UnityEngine.Random.value > Blessings.Chance) return;
         pendingBlessing = Blessings.PickThree(null);
+    }
+    // 把已经摇好的三选一弹出来（转场结束后调用）。
+    private void ShowPendingBlessing() {
+        if (hud == null || hud.Choices == null || pendingBlessing == null || pendingBlessing.Count == 0) return;
         hud.ShowChoices(Loc.T(Loc.L.BlessingTitle), Loc.T(Loc.L.BlessingBody, round - 1), pendingBlessing);
     }
     private void OnBlessingChosen(int index) {
         if (pendingBlessing == null || index < 0 || index >= pendingBlessing.Count) return; ApplyBlessing(pendingBlessing[index], true);
-        pendingBlessing = null; SaveRun();
+        pendingBlessing = null; hud.HideChoices(); SaveRun();
     }
     public void GrantBlessing(int id) { ApplyBlessing(id, true); }
     private void ApplyBlessing(int id, bool announce) {
@@ -435,6 +453,9 @@ public class GameFlow : MonoBehaviour {
     private void SaveRun() {
         // 标题界面不代表磁盘状态：直接返回，千万别 Clear()——否则一进标题就把存档删了
         if (onTitle) return;
+        // 战斗中的状态不是可继续的状态：输了之后 Alt-Tab / 暂停都会走到这里，
+        // 存下去就等于把「必输的一回合」变成了可以无限重试的存档点。保留上一份准备阶段的档。
+        if (inBattle) return;
         if (runOver || player == null || player.GetEquipmentGrid() == null) {
             RunSave.Clear(); return;
         }
@@ -488,7 +509,9 @@ public class GameFlow : MonoBehaviour {
         }
         player.RecalculateStats(); player.ResetCharacter(); SpawnEnemy(round);
         // 用存档里的敌方装备重建，而不是重新随机
-        if (data.enemyItems != null && enemy != null) {
+        // 空表（老版本存档没有这个字段，JsonUtility 会把字段初始化成空 List）不能拿来清空对手，
+        // 否则「继续上一局」进去是一个手无寸铁的敌人，白送一回合。
+        if (data.enemyItems != null && data.enemyItems.Count > 0 && enemy != null) {
             InventoryGrid foeBag = enemy.GetEquipmentGrid(); foeBag.Clear();
             for (int i = 0; i < data.enemyItems.Count; i++) {
                 SavedItem savedFoe = data.enemyItems[i]; Item foeItem = ItemFactory.CreateItemById(savedFoe.id);

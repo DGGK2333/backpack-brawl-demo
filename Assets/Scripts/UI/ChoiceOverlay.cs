@@ -16,6 +16,9 @@ public class ChoiceOverlay : MonoBehaviour {
     public bool Visible => root != null && root.gameObject.activeSelf;
     public RectTransform Layer => root;
     public void Build(RectTransform host) {
+        // BuildUI 会重跑这里（切语言时），旧的三个按钮已经被销毁：
+        // 不清表的话 Show() 遍历到已销毁的 Button 直接 MissingReferenceException，三选一就再也弹不出来。
+        buttons.Clear(); titles.Clear(); descs.Clear(); accents.Clear();
         root = UIFactory.Node("Choices", host);
         UIFactory.Stretch(root); group = root.gameObject.AddComponent<CanvasGroup>();
         Image dim = UIFactory.DimLayer(root, "Dim");
@@ -55,6 +58,7 @@ public class ChoiceOverlay : MonoBehaviour {
     }
     public void Hide() { if (root != null) root.gameObject.SetActive(false); }
     private void Pick(int index) {
-        if (ids == null || index >= ids.Count) return; Hide(); if (Chosen != null) Chosen(index);
+        // 先派发选择，再收起：选择回调里走 MainUIManager.HideChoices() 才能配平焦点栈
+        if (ids == null || index >= ids.Count) return; if (Chosen != null) Chosen(index); Hide();
     }
 }

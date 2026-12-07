@@ -10,7 +10,7 @@ public static class Loc {
         // 主菜单
         MenuNewRun, MenuContinue, MenuSettings, MenuCodex, MenuCredits, MenuQuit, MenuQuitHint, MenuLastRun,
         // 设置
-        SettingsTitle, SettingsAudio, SettingsDisplay, SettingsGameplay, SettingsLanguage,
+        SettingsTitle, SettingsAudio, SettingsDisplay, SettingsGameplay, SettingsLanguage, SettingsLangHint,
         SettingsMaster, SettingsMusic, SettingsSfx, SettingsFullscreen, SettingsResolution, SettingsVsync,
         SettingsFpsCap, SettingsShake, SettingsDamageNumbers, SettingsSaved, SettingsFpsUnlimited,
         SettingsWindowMode, SettingsWindowed, SettingsBorderless, Unarmed, CodexEmpty,
@@ -58,6 +58,8 @@ public static class Loc {
         QuitTitle, QuitBody, You, BestRound,
         // 成就面板 / 制作名单
         MenuAchievements, PauseAchievements, AchPanelTitle, AchProgress, AchLockedHint, AchToast, CreditsTitle, CreditsBody, ShopTitle, ToastMerged,
+        // 语言名（按钮上显示「可选的那一门语言」，标题界面与设置面板共用）
+        SettingsLangZh, SettingsLangEn,
     }
     private static string[][] rows;
     private static Lang current;
@@ -106,6 +108,7 @@ public static class Loc {
             "进度会自动保存在本地|Progress is saved locally", "上次：第 {0} 回合|Last run: round {0}",
             // 设置
             "设置|Settings", "音频|Audio", "显示|Display", "玩法|Gameplay", "语言|Language",
+            "在标题界面也能切换|Also on the title screen",
             "总音量|Master volume", "音乐|Music", "音效|Sound effects", "全屏|Fullscreen",
             "分辨率|Resolution", "垂直同步|V-Sync", "帧率上限|Frame limit", "屏幕震动|Screen shake", "伤害数字|Damage numbers", "设置已保存|Settings saved", "不限制|Unlimited",
             "窗口模式|Window mode", "窗口|Windowed", "无边框|Borderless", "空手|Unarmed", "这个分类里没有物品|Nothing in this category",
@@ -131,7 +134,7 @@ public static class Loc {
             // 结算
             "战斗胜利|Victory", "被击败了|Defeated", "同归于尽|Mutual destruction", "通关|Cleared",
             "倒在第 {0} 回合|Fell in round {0}", "造成伤害|Damage dealt", "承受伤害|Damage taken",
-            "战斗回合|Exchanges", "最高连击|Best combo", "最强一击|Biggest hit", "击败|Defeated",
+            "出手次数|Exchanges", "最高连击|Best combo", "最强一击|Biggest hit", "击败|Defeated",
             "新纪录！|New record!", "本局祝福|Blessings", "再来一局|Play again", "返回主菜单|Back to menu", "本局总结|Run summary",
             // 祝福
             "选择一份祝福|Choose a blessing", "第 {0} 回合的额外奖励，选一个，这一局永久生效|A reward for round {0}. Pick one — it lasts the rest of the run.",
@@ -191,6 +194,8 @@ public static class Loc {
             "成就解锁：{0}|Achievement unlocked: {0}", "制作名单|Credits",
             "程序、美术与音效全部由本项目程序化生成，不使用第三方美术素材。\n\n引擎　Unity 2022.3 LTS\n字体　Noto Sans SC（SIL OFL 1.1）\n音频　程序化合成\n\n第三方组件与许可见仓库根目录 NOTICE.md。\n\n谢谢每一位试玩并提出意见的人。" + "|" +
             "Code, art and audio are all generated procedurally — no third-party art assets.\n\nEngine  Unity 2022.3 LTS\nFont  Noto Sans SC (SIL OFL 1.1)\nAudio  Procedural synthesis\n\nThird-party notices live in NOTICE.md at the repo root.\n\nThanks to everyone who played and gave feedback.", "商店|Shop", "{0} 已叠放升级|{0} upgraded",
+            // 语言名：中文界面下显示「English」，英文界面下显示「中文」
+            "中文|中文", "English|English",
         };
         rows = new string[raw.Length][];
         for (int i = 0; i < raw.Length; i++) {

@@ -58,7 +58,13 @@ public static class AchievementState {
             if (read == null || read.unlocked == null) return; data = read;
         } catch (Exception e) {
             Debug.LogWarning("[AchievementState] 读取失败，已隔离为 .bad 并按全未解锁处理: " + e.Message);
-            try { if (File.Exists(Path)) File.Move(Path, Path + ".bad"); } catch (Exception) { }
+            try {
+                if (File.Exists(Path)) {
+                    // 上一次隔离留下的 .bad 还在时 File.Move 会抛，坏档就永远留在原地每次都踩
+                    string bad = Path + ".bad"; if (File.Exists(bad)) File.Delete(bad);
+                    File.Move(Path, bad);
+                }
+            } catch (Exception) { }
         }
     }
     private static bool Save() {
