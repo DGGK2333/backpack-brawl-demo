@@ -71,10 +71,11 @@
 菜单 `BackpackDemo`：
 
 1. `0. Build All` — 依次执行下面三步
-2. `1. Build Font Asset` — 从系统字体生成中文动态 SDF 图集（写到 `Resources/Fonts`）
+2. `1. Build Font Asset` — 用随包的 Noto Sans SC 生成中文 SDF 图集（写到 `Resources/Fonts`），并把界面用到的字形一次性预烘
 3. `2. Build Art` — 程序化生成全部物品图标、UI 九宫格、符号图标与背景
 4. `3. Build Scene` — 生成 `Assets/Scenes/Main.unity` 并加入 Build Settings
-5. `9. Build for Steam` — 设置产品名/版本/默认分辨率，输出 `Build/Steam/BackpackBrawl/`，附带 `steam_appid.txt` 与上传说明 `Build/Steam/README.txt`
+5. `8. Build Store Assets` — 生成 Steam 商店页素材到 `Build/Steam/store/`（7 张胶囊/头图 + 7 张截图 + 清单）
+6. `9. Build for Steam` — 设置产品名/版本/默认分辨率，输出 `Build/Steam/BackpackBrawl/`，附带 `steam_appid.txt` 与上传说明 `Build/Steam/README.txt`。全程只写日志不弹模态框，可脚本化。
 
 ---
 
@@ -84,21 +85,23 @@
 
 **`QASelfTest`（52 项）** — UI 结构与布局边界、屏幕坐标→格子坐标换算、血条 Filled 类型、配色对比度、暂停与倍速、购买扣钱、属性严格等于「基础 + 物品 + 共鸣」、拖放购买落点、图鉴筛选、设置/说明/三选一/结算弹层的开关、存档与实际局面一致、开战锁定、跳过结算与解锁、重开的重置、以及纯模型不变量（共鸣、叠放上限、整理不丢东西、武器份额之和为 1、传奇掉率、防御曲线不出现无敌墙）。
 
-**`QALayoutAudit`** — 每 1.5 秒扫一遍 Canvas，检查元素越界、文字溢出、字号 < 11px、对比度 < 3:1、按钮被上层图形遮挡、**字体缺字形（豆腐块）**。滚动区里被裁掉的内容不计越界，模态遮罩挡住按钮不算问题。
+**`QALayoutAudit`** — 每 1.5 秒扫一遍 Canvas，检查元素越界、文字溢出、字号 < 11px、对比度 < 3:1、按钮被上层图形遮挡、**字体缺字形（豆腐块）**。滚动区里被裁掉的内容不计越界，模态遮罩挡住按钮不算问题；刚入场、还在做入场动画的按钮延后一遍再判，避免误报。
 
-最近一次结果：
+最近一次结果（2026-12-07，重构后）：
 
 ```
 [QASelfTest] RESULT: PASS (52 项检查)
 [QALayoutAudit] RESULT: PASS      ← 标题 / 准备 / 图鉴 / 设置 / 战斗 逐屏
 ```
 
+出包后实机冒烟：进程存活、`Player.log` 零异常、`settings.json` 正常落盘。
+
 ---
 
 ## 六、发布前待办
 
-1. **字体（阻塞项）**：`Assets/Fonts/GameFontSource.ttf` 是从 `C:/Windows/Fonts/Deng.ttf` 拷来的**等线 DengXian**（方正版权，Microsoft supplied font），随商业二进制分发的授权需自行确认。推荐换成思源黑体 / Noto Sans CJK（SIL OFL 1.1），重跑 `1. Build Font Asset`，并在 `NOTICE.md` 登记 OFL 正文。详见 `NOTICE.md` 第 3 节。
-2. **Steam AppID**：`steam_appid.txt` 目前是占位 `480`，换成真实 AppID（只写数字）。
+1. **字体（已解决）**：随包字体是 **Noto Sans SC**（SIL OFL 1.1，允许随商业二进制分发）。文件在 `Assets/Fonts/GameFontSource.ttf`，`OFL.txt` 已随包，`NOTICE.md` 第 3 节有登记。重跑 `1. Build Font Asset` 会重新生成 SDF 图集并把界面用到的字形一次性预烘。
+2. **Steam AppID**：`steam_appid.txt` 目前是占位 `480`（Valve 的测试 AppID），换成真实 AppID（只写数字）。
 3. **Steamworks.NET**：把 `steam_api64.dll` 放到 exe 同目录即自动启用成就与云存档；没装时全部安全跳过，不影响单机流程。
-4. **商店素材**：截图 / 胶囊图 / 宣传片需按 Steam 规范另出（本工程自带 `Screenshots/` 供参考）。
+4. **商店素材**：`8. Build Store Assets` 会从游戏截图生成 7 张胶囊/头图 + 7 张 1920×1080 截图到 `Build/Steam/store/`，尺寸已对上 Steamworks 要求，清单见 `store_manifest.json`。正式上架时建议美术在这些底图上重绘，宣传片仍需另录。
 5. 第三方组件与许可见 `NOTICE.md`；上传步骤见 `Build/Steam/README.txt`。
