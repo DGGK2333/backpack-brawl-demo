@@ -30,21 +30,17 @@ public class CharacterStats {
     public float GetStaminaRegen() { return GetFinalMaxStamina() * 0.11f; }
     public float GetMitigation() { return GetFinalDefense() / (GetFinalDefense() + DefenseK); }
     public void Heal(float amount) {
-        currentHealth = Mathf.Min(currentHealth + amount, GetFinalMaxHealth());
-        if (currentHealth > 0f) isAlive = true;
+        currentHealth = Mathf.Min(currentHealth + amount, GetFinalMaxHealth()); if (currentHealth > 0f) isAlive = true;
     }
     public void TakeDamage(float damage) {
-        currentHealth = Mathf.Max(0f, currentHealth - damage);
-        if (currentHealth <= 0f) isAlive = false;
+        currentHealth = Mathf.Max(0f, currentHealth - damage); if (currentHealth <= 0f) isAlive = false;
     }
     public void ResetHealth() {
-        currentHealth = GetFinalMaxHealth();
-        isAlive = true;
+        currentHealth = GetFinalMaxHealth(); isAlive = true;
     }
     public void ClearBonuses() {
         attackBonus = defenseBonus = healthBonus = healOnBattleStart = 0;
-        attackSpeedBonus = critChanceBonus = critDamageBonus = dodgeChanceBonus = staminaBonus = 0f;
-        block = thorns = regen = lifesteal = 0f;
+        attackSpeedBonus = critChanceBonus = critDamageBonus = dodgeChanceBonus = staminaBonus = 0f; block = thorns = regen = lifesteal = 0f;
     }
     public CharacterStats Clone() {
         return new CharacterStats {
@@ -70,56 +66,32 @@ public class Character : MonoBehaviour {
     public float CurrentShield => stats != null ? stats.shield : 0f;
     private void Awake() { Init(); }
     public void Configure(string name, CharacterStats newBaseStats, bool player, int gridSize = 7) {
-        characterName = name;
-        baseStats = newBaseStats;
-        isPlayer = player;
-        Init(gridSize);
+        characterName = name; baseStats = newBaseStats; isPlayer = player; Init(gridSize);
     }
     private void Init(int gridSize = 7) {
-        stats = baseStats != null ? baseStats.Clone() : new CharacterStats();
-        equipment = new InventoryGrid(gridSize, gridSize);
-        RecalculateStats();
+        stats = baseStats != null ? baseStats.Clone() : new CharacterStats(); equipment = new InventoryGrid(gridSize, gridSize); RecalculateStats();
         stats.ResetHealth();
     }
     public bool EquipItem(Item item, int x, int y) {
-        if (item == null || !equipment.Place(item, x, y)) return false;
-        RecalculateStats();
-        return true;
+        if (item == null || !equipment.Place(item, x, y)) return false; RecalculateStats(); return true;
     }
     public bool TryAutoEquip(Item item) {
-        if (item == null) return false;
-        int x, y;
-        bool rotated;
-        if (!equipment.TryFindPlacement(item, out x, out y, out rotated)) return false;
-        if (!equipment.Place(item, x, y, rotated)) return false;
-        RecalculateStats();
-        return true;
+        if (item == null) return false; int x, y; bool rotated; if (!equipment.TryFindPlacement(item, out x, out y, out rotated)) return false;
+        if (!equipment.Place(item, x, y, rotated)) return false; RecalculateStats(); return true;
     }
     public Item UnequipItem(int x, int y) {
-        Item item = equipment.RemoveAt(x, y);
-        if (item != null) RecalculateStats();
-        return item;
+        Item item = equipment.RemoveAt(x, y); if (item != null) RecalculateStats(); return item;
     }
     // 拖放购买：放不下时尝试叠到同名物品上。
     public bool PlaceItemAt(Item item, int x, int y, bool rotated) {
-        if (item == null) return false;
-        if (!equipment.Place(item, x, y, rotated)) return TryMergeAt(item, x, y);
-        RecalculateStats();
-        return true;
+        if (item == null) return false; if (!equipment.Place(item, x, y, rotated)) return TryMergeAt(item, x, y); RecalculateStats(); return true;
     }
     public bool TryMergeAt(Item item, int x, int y) {
-        if (item == null) return false;
-        Item target = equipment.GetItem(x, y);
-        if (target == null || !target.CanMergeWith(item)) return false;
-        target.Absorb(item);
-        RecalculateStats();
-        return true;
+        if (item == null) return false; Item target = equipment.GetItem(x, y); if (target == null || !target.CanMergeWith(item)) return false;
+        target.Absorb(item); RecalculateStats(); return true;
     }
     public bool AutoArrange() {
-        if (equipment == null) return false;
-        bool ok = equipment.TryAutoArrange();
-        if (ok) RecalculateStats();
-        return ok;
+        if (equipment == null) return false; bool ok = equipment.TryAutoArrange(); if (ok) RecalculateStats(); return ok;
     }
     // 战力：输出 × 0.7 + 有效生命 × 0.3。有效生命必须与 <see cref="ReceiveHit"/> 用同一条防御曲线， 否则界面上的强弱对比会骗人。
     public float GetPower() {
@@ -131,110 +103,64 @@ public class Character : MonoBehaviour {
     }
     // 一局内永久加成（祝福）。直接改基础值，装备加成仍按背包重算。
     public void ApplyPermanentBonus(float attack, float defense, float maxHealth, float critChance, float dodgeChance, float attackSpeed) {
-        if (stats == null) return;
-        stats.attack += attack;
-        stats.defense += defense;
-        stats.maxHealth = Mathf.Max(10f, stats.maxHealth + maxHealth);
+        if (stats == null) return; stats.attack += attack; stats.defense += defense; stats.maxHealth = Mathf.Max(10f, stats.maxHealth + maxHealth);
         stats.critChance = Mathf.Clamp(stats.critChance + critChance, 0f, 0.95f);
         stats.dodgeChance = Mathf.Clamp(stats.dodgeChance + dodgeChance, 0f, 0.75f);
-        stats.attackSpeed = Mathf.Max(0.3f, stats.attackSpeed + attackSpeed);
-        if (maxHealth > 0f) stats.currentHealth += maxHealth;
-        RecalculateStats();
-        if (stats.currentHealth > stats.GetFinalMaxHealth()) stats.currentHealth = stats.GetFinalMaxHealth();
+        stats.attackSpeed = Mathf.Max(0.3f, stats.attackSpeed + attackSpeed); if (maxHealth > 0f) stats.currentHealth += maxHealth;
+        RecalculateStats(); if (stats.currentHealth > stats.GetFinalMaxHealth()) stats.currentHealth = stats.GetFinalMaxHealth();
         if (StatsChanged != null) StatsChanged(this);
     }
     public void RecalculateStats() {
-        float before = stats.GetFinalMaxHealth();
-        stats.ClearBonuses();
-        CharacterStats b = equipment.CalculateTotalStats();
-        stats.attackBonus = b.attackBonus;
-        stats.defenseBonus = b.defenseBonus;
-        stats.healthBonus = b.healthBonus;
-        stats.healOnBattleStart = b.healOnBattleStart;
-        stats.attackSpeedBonus = b.attackSpeedBonus;
-        stats.critChanceBonus = b.critChanceBonus;
-        stats.critDamageBonus = b.critDamageBonus;
-        stats.dodgeChanceBonus = b.dodgeChanceBonus;
-        stats.staminaBonus = b.staminaBonus;
-        stats.block = b.block;
-        stats.thorns = b.thorns;
-        stats.regen = b.regen;
-        stats.lifesteal = b.lifesteal;
-        float after = stats.GetFinalMaxHealth();
-        if (after > before) stats.currentHealth += after - before;
-        if (stats.currentHealth > after) stats.currentHealth = after;
+        float before = stats.GetFinalMaxHealth(); stats.ClearBonuses(); CharacterStats b = equipment.CalculateTotalStats();
+        stats.attackBonus = b.attackBonus; stats.defenseBonus = b.defenseBonus; stats.healthBonus = b.healthBonus;
+        stats.healOnBattleStart = b.healOnBattleStart; stats.attackSpeedBonus = b.attackSpeedBonus; stats.critChanceBonus = b.critChanceBonus;
+        stats.critDamageBonus = b.critDamageBonus; stats.dodgeChanceBonus = b.dodgeChanceBonus; stats.staminaBonus = b.staminaBonus;
+        stats.block = b.block; stats.thorns = b.thorns; stats.regen = b.regen; stats.lifesteal = b.lifesteal; float after = stats.GetFinalMaxHealth();
+        if (after > before) stats.currentHealth += after - before; if (stats.currentHealth > after) stats.currentHealth = after;
         if (StatsChanged != null) StatsChanged(this);
     }
     // 实时战斗的受击结算。顺序：闪避 → 格挡 → 防御减伤 → 护盾 → 生命。 格挡必须先于减伤，否则「高格挡低防御」的装备会吃到两次削减。
     public HitResult ReceiveHit(float rawDamage, bool crit, float blockPierce = 0f) {
-        HitResult r = new HitResult();
-        if (stats == null || rawDamage <= 0f || !IsAlive) return r;
+        HitResult r = new HitResult(); if (stats == null || rawDamage <= 0f || !IsAlive) return r;
         if (UnityEngine.Random.value < stats.GetFinalDodgeChance()) {
-            r.dodged = true;
-            return r;
+            r.dodged = true; return r;
         }
-        r.crit = crit;
-        float remaining = rawDamage;
+        r.crit = crit; float remaining = rawDamage;
         if (stats.block > 0.01f) {
-            float usable = stats.block * Mathf.Clamp01(1f - blockPierce), taken = Mathf.Min(usable, remaining);
-            stats.block -= taken;
-            remaining -= taken;
-            r.blocked = taken;
-            if (remaining <= 0.001f) return r;
+            float usable = stats.block * Mathf.Clamp01(1f - blockPierce), taken = Mathf.Min(usable, remaining); stats.block -= taken;
+            remaining -= taken; r.blocked = taken; if (remaining <= 0.001f) return r;
         }
         float actual = Mathf.Max(1f, remaining * (1f - stats.GetMitigation()));
         if (stats.shield > 0f) {
-            float absorbed = Mathf.Min(stats.shield, actual);
-            stats.shield -= absorbed;
-            actual -= absorbed;
-            r.absorbed = absorbed;
+            float absorbed = Mathf.Min(stats.shield, actual); stats.shield -= absorbed; actual -= absorbed; r.absorbed = absorbed;
             if (actual <= 0.001f) return r;
         }
-        stats.TakeDamage(actual);
-        r.healthDamage = actual;
-        if (!IsAlive && Died != null) Died(this);
-        return r;
+        stats.TakeDamage(actual); r.healthDamage = actual; if (!IsAlive && Died != null) Died(this); return r;
     }
     // 结算一次伤害：防御曲线减伤 → 护盾吸收 → 生命。
     public float TakeDamage(float rawDamage) {
         float actual = Mathf.Max(1f, rawDamage * (1f - stats.GetMitigation()));
         if (stats.shield > 0f) {
-            float absorbed = Mathf.Min(stats.shield, actual);
-            stats.shield -= absorbed;
-            actual -= absorbed;
-            if (actual <= 0.001f) return absorbed;
+            float absorbed = Mathf.Min(stats.shield, actual); stats.shield -= absorbed; actual -= absorbed; if (actual <= 0.001f) return absorbed;
         }
-        stats.TakeDamage(actual);
-        if (!IsAlive && Died != null) Died(this);
-        return actual;
+        stats.TakeDamage(actual); if (!IsAlive && Died != null) Died(this); return actual;
     }
     // 真实伤害（中毒 / 灼烧 / 荆棘）：不吃防御，但被护盾吸收，也不触发闪避。
     public float TakePureDamage(float amount) {
-        if (stats == null || amount <= 0f || !IsAlive) return 0f;
-        float remaining = amount;
+        if (stats == null || amount <= 0f || !IsAlive) return 0f; float remaining = amount;
         if (stats.shield > 0f) {
-            float absorbed = Mathf.Min(stats.shield, remaining);
-            stats.shield -= absorbed;
-            remaining -= absorbed;
+            float absorbed = Mathf.Min(stats.shield, remaining); stats.shield -= absorbed; remaining -= absorbed;
         }
-        if (remaining <= 0.001f) return 0f;
-        stats.TakeDamage(remaining);
-        if (!IsAlive && Died != null) Died(this);
-        return remaining;
+        if (remaining <= 0.001f) return 0f; stats.TakeDamage(remaining); if (!IsAlive && Died != null) Died(this); return remaining;
     }
     public void AddShield(float amount) { if (amount > 0f && stats != null) stats.shield += amount; }
     public float RestoreHealth(float amount) {
-        if (stats == null || amount <= 0f || !IsAlive) return 0f;
-        float before = stats.currentHealth;
-        stats.Heal(amount);
+        if (stats == null || amount <= 0f || !IsAlive) return 0f; float before = stats.currentHealth; stats.Heal(amount);
         return stats.currentHealth - before;
     }
     public void Heal(float amount) { if (stats != null) stats.Heal(amount); }
     public void ResetCharacter() {
-        RecalculateStats();
-        stats.shield = 0f;
-        stats.ResetHealth();
-        if (StatsChanged != null) StatsChanged(this);
+        RecalculateStats(); stats.shield = 0f; stats.ResetHealth(); if (StatsChanged != null) StatsChanged(this);
     }
     public InventoryGrid GetEquipmentGrid() { return equipment; }
     public List<Item> GetEquippedItems() { return equipment.GetAllItems(); }

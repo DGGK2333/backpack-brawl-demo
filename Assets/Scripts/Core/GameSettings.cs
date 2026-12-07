@@ -85,17 +85,14 @@ public class GameSettings {
     public static GameSettings Current {
         get {
             if (current == null) {
-                current = new GameSettings();
-                current.Load();
+                current = new GameSettings(); current.Load();
             }
             return current;
         }
     }
     // 新建一份默认设置并尝试用磁盘内容覆盖它。
     public static GameSettings LoadOrDefault() {
-        GameSettings s = new GameSettings();
-        s.Load();
-        return s;
+        GameSettings s = new GameSettings(); s.Load(); return s;
     }
     // 所选分辨率。
     public Vector2Int SelectedResolution {
@@ -106,18 +103,15 @@ public class GameSettings {
     // =======================================================================
     // 原子写入设置文件。成功返回 true。
     public bool Save() {
-        Clamp();
-        string target = FilePath, temp = target + TempSuffix;
+        Clamp(); string target = FilePath, temp = target + TempSuffix;
         try {
-            string json = JsonUtility.ToJson(this, true);
-            File.WriteAllText(temp, json);
+            string json = JsonUtility.ToJson(this, true); File.WriteAllText(temp, json);
             if (File.Exists(target)) {
                 try {
                     File.Replace(temp, target, null);
                 } catch (Exception) {
                     // FAT / 网络盘不支持 Replace，退回删除后改名
-                    File.Delete(target);
-                    File.Move(temp, target);
+                    File.Delete(target); File.Move(temp, target);
                 }
             } else {
                 File.Move(temp, target);
@@ -133,114 +127,73 @@ public class GameSettings {
     public bool Load() {
         string json;
         try {
-            if (!File.Exists(FilePath)) return false;
-            json = File.ReadAllText(FilePath);
+            if (!File.Exists(FilePath)) return false; json = File.ReadAllText(FilePath);
         } catch (Exception e) {
             Debug.LogWarning("[GameSettings] 读取失败: " + e.Message);
             return false;
         }
         if (string.IsNullOrEmpty(json)) {
-            Quarantine();
-            return false;
+            Quarantine(); return false;
         }
         GameSettings loaded;
         try {
             loaded = JsonUtility.FromJson<GameSettings>(json);
         } catch (Exception e) {
             Debug.LogWarning("[GameSettings] 设置文件损坏，已改名 .bad 并回落默认值: " + e.Message);
-            Quarantine();
-            return false;
+            Quarantine(); return false;
         }
         if (loaded == null) {
-            Quarantine();
-            return false;
+            Quarantine(); return false;
         }
-        CopyFrom(loaded);
-        Clamp();
-        return true;
+        CopyFrom(loaded); Clamp(); return true;
     }
     // 把坏档改名成 xxx.bad 留档，避免每次启动都踩同一坨坏 JSON。
     private static void Quarantine() {
         try {
-            string target = FilePath;
-            if (!File.Exists(target)) return;
-            string bad = target + BadSuffix;
-            if (File.Exists(bad)) File.Delete(bad);
+            string target = FilePath; if (!File.Exists(target)) return; string bad = target + BadSuffix; if (File.Exists(bad)) File.Delete(bad);
             File.Move(target, bad);
         } catch (Exception e) {
             Debug.LogWarning("[GameSettings] 隔离坏设置文件失败: " + e.Message);
         }
     }
     private void CopyFrom(GameSettings other) {
-        if (other == null) return;
-        version = other.version;
-        masterVolume = other.masterVolume;
-        musicVolume = other.musicVolume;
-        sfxVolume = other.sfxVolume;
-        fullscreen = other.fullscreen;
-        vsync = other.vsync;
-        fpsCap = other.fpsCap;
-        language = other.language;
-        screenShake = other.screenShake;
-        damageNumbers = other.damageNumbers;
-        battleSpeed = other.battleSpeed;
+        if (other == null) return; version = other.version; masterVolume = other.masterVolume; musicVolume = other.musicVolume;
+        sfxVolume = other.sfxVolume; fullscreen = other.fullscreen; vsync = other.vsync; fpsCap = other.fpsCap; language = other.language;
+        screenShake = other.screenShake; damageNumbers = other.damageNumbers; battleSpeed = other.battleSpeed;
         resolutionIndex = other.resolutionIndex;
     }
     // 把字段夹回合法范围（读盘后、存盘前都会走一遍）。
     public void Clamp() {
-        masterVolume = Mathf.Clamp01(masterVolume);
-        musicVolume = Mathf.Clamp01(musicVolume);
-        sfxVolume = Mathf.Clamp01(sfxVolume);
-        if (fpsCap < 0) fpsCap = 0;
-        if (fpsCap > 480) fpsCap = 480;
-        if (resolutionIndex < 0) resolutionIndex = 0;
+        masterVolume = Mathf.Clamp01(masterVolume); musicVolume = Mathf.Clamp01(musicVolume); sfxVolume = Mathf.Clamp01(sfxVolume);
+        if (fpsCap < 0) fpsCap = 0; if (fpsCap > 480) fpsCap = 480; if (resolutionIndex < 0) resolutionIndex = 0;
         if (resolutionIndex >= Resolutions.Length) resolutionIndex = Resolutions.Length - 1;
         // 游戏内只有 1x / 2x / 3x，留一点余量到 0.5x~3x
-        battleSpeed = Mathf.Clamp(battleSpeed, 0.5f, 3f);
-        if (language != GameLanguage.En) language = GameLanguage.Zh;
+        battleSpeed = Mathf.Clamp(battleSpeed, 0.5f, 3f); if (language != GameLanguage.En) language = GameLanguage.Zh;
     }
     // 恢复全部默认值（不自动存盘）。
     public void ResetToDefaults() {
-        version = 1;
-        masterVolume = 1f;
-        musicVolume = 0.8f;
-        sfxVolume = 1f;
-        fullscreen = true;
-        vsync = true;
-        fpsCap = 0;
-        language = GameLanguage.Zh;
-        screenShake = true;
-        damageNumbers = true;
-        battleSpeed = 1f;
-        resolutionIndex = DefaultResolutionIndex;
+        version = 1; masterVolume = 1f; musicVolume = 0.8f; sfxVolume = 1f; fullscreen = true; vsync = true; fpsCap = 0; language = GameLanguage.Zh;
+        screenShake = true; damageNumbers = true; battleSpeed = 1f; resolutionIndex = DefaultResolutionIndex;
     }
     // =======================================================================
     // 应用
     // =======================================================================
     // 把设置真正作用到引擎上，并把音量派发出去。
     public void Apply() {
-        Clamp();
-        ApplyScreen();
-        ApplyAudio();
-        ApplyMisc();
-        if (Applied != null) Applied(this);
+        Clamp(); ApplyScreen(); ApplyAudio(); ApplyMisc(); if (Applied != null) Applied(this);
     }
     // 只应用画面相关的设置（全屏 / 分辨率 / 垂直同步 / 帧率）。
     public void ApplyScreen() {
-        Vector2Int res = SelectedResolution;
-        Screen.fullScreen = fullscreen;
+        Vector2Int res = SelectedResolution; Screen.fullScreen = fullscreen;
         Screen.fullScreenMode = fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
-        Screen.SetResolution(res.x, res.y, Screen.fullScreenMode);
-        appliedWidth = res.x;
-        appliedHeight = res.y;
+        Screen.SetResolution(res.x, res.y, Screen.fullScreenMode); appliedWidth = res.x; appliedHeight = res.y;
         QualitySettings.vSyncCount = vsync ? 1 : 0;
         // 0 表示不限制：-1 才是「跟着平台默认跑」的写法
         Application.targetFrameRate = fpsCap > 0 ? fpsCap : -1;
     }
     // 把三档音量派发给订阅者（音频层）。
     public void ApplyAudio() {
-        if (MasterVolumeChanged != null) MasterVolumeChanged(masterVolume);
-        if (MusicVolumeChanged != null) MusicVolumeChanged(musicVolume);
+        if (MasterVolumeChanged != null) MasterVolumeChanged(masterVolume); if (MusicVolumeChanged != null) MusicVolumeChanged(musicVolume);
         if (SfxVolumeChanged != null) SfxVolumeChanged(sfxVolume);
     }
     // 应用不涉及引擎状态的开关（预留给界面层订阅 Applied 使用）。
@@ -250,15 +203,11 @@ public class GameSettings {
     }
     // 选择分辨率（按 <see cref="Resolutions"/> 下标），并立刻应用画面设置。
     public void SetResolution(int index) {
-        if (Resolutions.Length == 0) return;
-        resolutionIndex = Mathf.Clamp(index, 0, Resolutions.Length - 1);
-        ApplyScreen();
+        if (Resolutions.Length == 0) return; resolutionIndex = Mathf.Clamp(index, 0, Resolutions.Length - 1); ApplyScreen();
     }
     // 切换语言并派发事件。
     public void SetLanguage(GameLanguage value) {
-        if (language == value) return;
-        language = value;
-        if (LanguageChanged != null) LanguageChanged(language);
+        if (language == value) return; language = value; if (LanguageChanged != null) LanguageChanged(language);
     }
     // 把设置存成二进制，供云存档使用。
     public byte[] ToBytes() {
@@ -268,11 +217,8 @@ public class GameSettings {
     public bool FromBytes(byte[] data) {
         if (data == null || data.Length == 0) return false;
         try {
-            GameSettings loaded = JsonUtility.FromJson<GameSettings>(System.Text.Encoding.UTF8.GetString(data));
-            if (loaded == null) return false;
-            CopyFrom(loaded);
-            Clamp();
-            return true;
+            GameSettings loaded = JsonUtility.FromJson<GameSettings>(System.Text.Encoding.UTF8.GetString(data)); if (loaded == null) return false;
+            CopyFrom(loaded); Clamp(); return true;
         } catch (Exception) {
             return false;
         }

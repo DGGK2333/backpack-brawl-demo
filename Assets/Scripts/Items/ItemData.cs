@@ -27,9 +27,7 @@ public class ItemData {
     public string TypeName => Loc.T(Loc.L.TypeWeapon + (int)itemType);
     public DamageRider Rider {
         get {
-            if (poison > 0f) return DamageRider.Poison;
-            if (bleed > 0f) return DamageRider.Bleed;
-            if (burn > 0f) return DamageRider.Burn;
+            if (poison > 0f) return DamageRider.Poison; if (bleed > 0f) return DamageRider.Bleed; if (burn > 0f) return DamageRider.Burn;
             return DamageRider.None;
         }
     }
@@ -72,9 +70,7 @@ public class Item {
     public int stackCount { get; set; }
     public bool isRotated { get; set; }
     public Item(ItemData itemData) {
-        data = itemData;
-        instanceId = nextInstanceId++;
-        stackCount = 1;
+        data = itemData; instanceId = nextInstanceId++; stackCount = 1;
     }
     public int GetGridWidth() { return isRotated ? data.gridHeight : data.gridWidth; }
     public int GetGridHeight() { return isRotated ? data.gridWidth : data.gridHeight; }
@@ -90,8 +86,7 @@ public class Item {
     }
     // 按层数放大后的数据副本。商店/工具提示都读这一份。
     public ItemData GetModifiedData() {
-        int n = stackCount;
-        ItemData d = data;
+        int n = stackCount; ItemData d = data;
         return new ItemData {
             id = d.id, itemName = d.itemName, itemType = d.itemType, rarity = d.rarity, gridWidth = d.gridWidth, gridHeight = d.gridHeight,
             description = d.description, icon = d.icon, attackBonus = d.attackBonus * n, defenseBonus = d.defenseBonus * n,
@@ -111,8 +106,7 @@ public static class ItemFactory {
     private static readonly Dictionary<int, ItemData> db = new Dictionary<int, ItemData>();
     private static bool initialized;
     public static void InitializeItemDatabase() {
-        if (initialized) return;
-        db.Clear();
+        if (initialized) return; db.Clear();
         // 武器
         Add(1001, "铁剑", ItemType.Weapon, ItemRarity.Common, 1, 2, 3, attackBonus: 5, goldValue: 100, cooldown: 2.0f);
         Add(1002, "钢剑", ItemType.Weapon, ItemRarity.Uncommon, 1, 2, 6, attackBonus: 9, critChanceBonus: 0.05f, goldValue: 220, cooldown: 2.1f);
@@ -180,9 +174,7 @@ public static class ItemFactory {
         return rarity == ItemRarity.Common ? 3 : rarity == ItemRarity.Uncommon ? 2 : 1;
     }
     public static ItemData GetData(int id) {
-        if (!initialized) InitializeItemDatabase();
-        ItemData d;
-        return db.TryGetValue(id, out d) ? d : null;
+        if (!initialized) InitializeItemDatabase(); ItemData d; return db.TryGetValue(id, out d) ? d : null;
     }
     public static Item CreateItemById(int itemId) {
         ItemData d = GetData(itemId);
@@ -190,8 +182,7 @@ public static class ItemFactory {
             Debug.LogWarning("[ItemFactory] 物品ID不存在: " + itemId);
             return null;
         }
-        if (d.icon == null) d.icon = ItemArt.Get(itemId);
-        return new Item(d);
+        if (d.icon == null) d.icon = ItemArt.Get(itemId); return new Item(d);
     }
     public static Item CreateItemByName(string itemName) {
         if (!initialized) InitializeItemDatabase();
@@ -200,25 +191,18 @@ public static class ItemFactory {
         return null;
     }
     public static Dictionary<int, ItemData> GetAllItems() {
-        if (!initialized) InitializeItemDatabase();
-        return db;
+        if (!initialized) InitializeItemDatabase(); return db;
     }
     public static List<ItemData> GetShopPool() {
-        if (!initialized) InitializeItemDatabase();
-        return new List<ItemData>(db.Values);
+        if (!initialized) InitializeItemDatabase(); return new List<ItemData>(db.Values);
     }
     // 先按稀有度权重抽档，再在档内均匀抽一件。 若按「每件物品加一次权重」，稀有度阶梯会被物品数量改写（12 件罕见会把 1 件传奇稀释到 0.3%）。
     public static ItemData RollRandom(System.Random rng, int round) {
-        if (!initialized) InitializeItemDatabase();
-        int total = 0;
-        int[] weights = new int[5];
+        if (!initialized) InitializeItemDatabase(); int total = 0; int[] weights = new int[5];
         for (int r = 0; r < 5; r++) {
-            weights[r] = WeightOf((ItemRarity)r, round);
-            total += Mathf.Max(0, weights[r]);
+            weights[r] = WeightOf((ItemRarity)r, round); total += Mathf.Max(0, weights[r]);
         }
-        if (total <= 0) return Fallback();
-        int roll = rng != null ? rng.Next(total) : Random.Range(0, total);
-        ItemRarity picked = ItemRarity.Common;
+        if (total <= 0) return Fallback(); int roll = rng != null ? rng.Next(total) : Random.Range(0, total); ItemRarity picked = ItemRarity.Common;
         for (int r = 0; r < 5; r++) {
             roll -= Mathf.Max(0, weights[r]);
             if (roll < 0) { picked = (ItemRarity)r; break; }
@@ -226,14 +210,10 @@ public static class ItemFactory {
         List<ItemData> bucket = new List<ItemData>(16);
         foreach (ItemData d in db.Values)
             if (d.rarity == picked) bucket.Add(d);
-        if (bucket.Count == 0) return Fallback();
-        return bucket[rng != null ? rng.Next(bucket.Count) : Random.Range(0, bucket.Count)];
+        if (bucket.Count == 0) return Fallback(); return bucket[rng != null ? rng.Next(bucket.Count) : Random.Range(0, bucket.Count)];
     }
     private static ItemData Fallback() {
-        ItemData d = GetData(1001);
-        if (d != null) return d;
-        foreach (ItemData any in db.Values) return any;
-        return null;
+        ItemData d = GetData(1001); if (d != null) return d; foreach (ItemData any in db.Values) return any; return null;
     }
     private static int WeightOf(ItemRarity r, int round) {
         switch (r) {

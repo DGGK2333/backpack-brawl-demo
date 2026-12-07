@@ -73,173 +73,108 @@ public class MainUIManager : MonoBehaviour {
     private void Awake() { BuildUI(); }
     private void OnDestroy() {
         if (title != null) {
-            title.NewRunClicked -= RaiseNewRun;
-            title.ContinueClicked -= RaiseContinue;
-            title.SettingsClicked -= ShowSettings;
-            title.CodexClicked -= ShowCodex;
-            title.QuitClicked -= RaiseQuit;
+            title.NewRunClicked -= RaiseNewRun; title.ContinueClicked -= RaiseContinue; title.SettingsClicked -= ShowSettings;
+            title.CodexClicked -= ShowCodex; title.QuitClicked -= RaiseQuit;
         }
         if (settings != null) settings.CloseRequested -= HideSettings;
         if (prep != null) {
-            prep.TidyClicked -= RaiseTidy;
-            prep.StartBattleClicked -= RaiseStartBattle;
-            prep.PlayerHover -= OnPlayerItemHover;
-            prep.EnemyHover -= OnEnemyItemHover;
-            prep.ShopHover -= OnShopHover;
+            prep.TidyClicked -= RaiseTidy; prep.StartBattleClicked -= RaiseStartBattle; prep.PlayerHover -= OnPlayerItemHover;
+            prep.EnemyHover -= OnEnemyItemHover; prep.ShopHover -= OnShopHover;
         }
-        if (battle != null) battle.SkipClicked -= RaiseSkip;
-        if (helpPanel != null) helpPanel.Closed -= OnHelpClosed;
+        if (battle != null) battle.SkipClicked -= RaiseSkip; if (helpPanel != null) helpPanel.Closed -= OnHelpClosed;
         if (choiceOverlay != null) choiceOverlay.Chosen -= OnChoiceMade;
     }
     // ------------------------------------------------------------ 搭建
     // 搭建全部界面。场景构建器在编辑期也会调一次，把层级 bake 进场景。
     public void BuildUI() {
-        canvas = GetComponentInParent<Canvas>();
-        if (canvas == null) canvas = GetComponent<Canvas>();
-        if (canvas == null) canvas = FindObjectOfType<Canvas>();
-        Transform host = canvas != null ? canvas.transform : transform;
+        canvas = GetComponentInParent<Canvas>(); if (canvas == null) canvas = GetComponent<Canvas>();
+        if (canvas == null) canvas = FindObjectOfType<Canvas>(); Transform host = canvas != null ? canvas.transform : transform;
         Transform bgT = host.Find("Background");
         Image bg = bgT != null ? bgT.GetComponent<Image>() : null;
         if (bg == null) {
             bg = UIFactory.Image(host, "Background", UIFactory.BgSprite, Color.white, false);
-            UIFactory.Stretch(bg.rectTransform);
-            bg.rectTransform.SetAsFirstSibling();
+            UIFactory.Stretch(bg.rectTransform); bg.rectTransform.SetAsFirstSibling();
         }
         Transform stageT = host.Find("Stage");
         RectTransform stage = stageT != null ? stageT.GetComponent<RectTransform>() : null;
         if (stage == null) stage = UIFactory.Node("Stage", host);
-        UIFactory.Stretch(stage);
-        root = stage;
+        UIFactory.Stretch(stage); root = stage;
         for (int i = root.childCount - 1; i >= 0; i--) {
-            GameObject child = root.GetChild(i).gameObject;
-            child.transform.SetParent(null, false);
+            GameObject child = root.GetChild(i).gameObject; child.transform.SetParent(null, false);
             if (Application.isPlaying) Destroy(child); else DestroyImmediate(child);
         }
-        roundDots.Clear();
-        BuildTopBar();
+        roundDots.Clear(); BuildTopBar();
         // 拖拽层要先存在：准备界面的背包与商店都要把幽灵物品放进去
         dragLayer = UIFactory.Node("DragLayer", root);
-        UIFactory.Stretch(dragLayer);
-        prep = GetOrAdd<PrepScreen>();
-        prep.Build(root, dragLayer);
-        battle = GetOrAdd<BattleScreen>();
-        battle.Build(root);
-        BuildOverlay();
-        BuildPause();
-        BuildToast();
-        BuildTransition();
-        helpPanel = GetOrAdd<HelpPanel>();
-        helpPanel.Build(root);
-        choiceOverlay = GetOrAdd<ChoiceOverlay>();
-        choiceOverlay.Build(root);
-        codexPanel = GetOrAdd<CodexPanel>();
-        codexPanel.Build(root);
-        settings = GetOrAdd<SettingsScreen>();
-        settings.Build(root);
-        title = GetOrAdd<TitleScreen>();
-        title.Build(root);
+        UIFactory.Stretch(dragLayer); prep = GetOrAdd<PrepScreen>(); prep.Build(root, dragLayer); battle = GetOrAdd<BattleScreen>();
+        battle.Build(root); BuildOverlay(); BuildPause(); BuildToast(); BuildTransition(); helpPanel = GetOrAdd<HelpPanel>(); helpPanel.Build(root);
+        choiceOverlay = GetOrAdd<ChoiceOverlay>(); choiceOverlay.Build(root); codexPanel = GetOrAdd<CodexPanel>(); codexPanel.Build(root);
+        settings = GetOrAdd<SettingsScreen>(); settings.Build(root); title = GetOrAdd<TitleScreen>(); title.Build(root);
         // 层级：界面 → 弹层 → 设置 → 标题 → 拖拽 → Toast → 转场
         // 层级固定：准备/战斗最底 → 顶栏 → 拖拽层 → 弹层 → 设置 → 标题 → Toast → 转场
-        if (prep.Root != null) prep.Root.SetSiblingIndex(0);
-        if (battle.Root != null) battle.Root.SetSiblingIndex(1);
+        if (prep.Root != null) prep.Root.SetSiblingIndex(0); if (battle.Root != null) battle.Root.SetSiblingIndex(1);
         Transform barT = root.Find("TopBar");
-        if (barT != null) barT.SetSiblingIndex(2);
-        dragLayer.SetSiblingIndex(3);
-        if (toastRoot != null) toastRoot.SetAsLastSibling();
-        if (transitionLayer != null) transitionLayer.SetAsLastSibling();
-        prep.TidyClicked += RaiseTidy;
-        prep.StartBattleClicked += RaiseStartBattle;
-        prep.PlayerHover += OnPlayerItemHover;
-        prep.EnemyHover += OnEnemyItemHover;
-        prep.ShopHover += OnShopHover;
-        battle.SkipClicked += RaiseSkip;
-        helpPanel.Closed += OnHelpClosed;
-        choiceOverlay.Chosen += OnChoiceMade;
-        settings.CloseRequested += HideSettings;
-        title.NewRunClicked += RaiseNewRun;
-        title.ContinueClicked += RaiseContinue;
-        title.SettingsClicked += ShowSettings;
-        title.CodexClicked += ShowCodex;
-        title.QuitClicked += RaiseQuit;
-        ShowPrepImmediate();
+        if (barT != null) barT.SetSiblingIndex(2); dragLayer.SetSiblingIndex(3); if (toastRoot != null) toastRoot.SetAsLastSibling();
+        if (transitionLayer != null) transitionLayer.SetAsLastSibling(); prep.TidyClicked += RaiseTidy; prep.StartBattleClicked += RaiseStartBattle;
+        prep.PlayerHover += OnPlayerItemHover; prep.EnemyHover += OnEnemyItemHover; prep.ShopHover += OnShopHover; battle.SkipClicked += RaiseSkip;
+        helpPanel.Closed += OnHelpClosed; choiceOverlay.Chosen += OnChoiceMade; settings.CloseRequested += HideSettings;
+        title.NewRunClicked += RaiseNewRun; title.ContinueClicked += RaiseContinue; title.SettingsClicked += ShowSettings;
+        title.CodexClicked += ShowCodex; title.QuitClicked += RaiseQuit; ShowPrepImmediate();
     }
     private T GetOrAdd<T>() where T : Component {
-        T existing = gameObject.GetComponent<T>();
-        return existing != null ? existing : gameObject.AddComponent<T>();
+        T existing = gameObject.GetComponent<T>(); return existing != null ? existing : gameObject.AddComponent<T>();
     }
     private void BuildTopBar() {
         Image bar = UIFactory.Panel(root, "TopBar", UIFactory.A(UIFactory.PanelDeep, 0.96f));
-        bar.raycastTarget = true;
-        RectTransform t = bar.rectTransform;
-        UIFactory.StretchX(t, Margin, Margin, 12f, TopBarH);
+        bar.raycastTarget = true; RectTransform t = bar.rectTransform; UIFactory.StretchX(t, Margin, Margin, 12f, TopBarH);
         Image mark = UIFactory.Solid(t, "LogoMark", UIFactory.Gold);
         UIFactory.Place(mark.rectTransform, 14f, 13f, 3f, 30f);
         TextMeshProUGUI titleLabel = UIFactory.Text(t, "Title", Loc.T(Loc.L.GameTitle), 20f, UIFactory.Gold,
             TextAlignmentOptions.Left, FontStyles.Bold);
-        UIFactory.Place(titleLabel.rectTransform, 26f, 4f, 176f, 48f);
-        titleLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
+        UIFactory.Place(titleLabel.rectTransform, 26f, 4f, 176f, 48f); titleLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
         TextMeshProUGUI roundCaption = UIFactory.Text(t, "RoundCaption", Loc.T(Loc.L.RoundLabel), 11f, UIFactory.TextFaint);
-        UIFactory.Place(roundCaption.rectTransform, 206f, 4f, 48f, 48f);
-        roundCaption.verticalAlignment = VerticalAlignmentOptions.Middle;
+        UIFactory.Place(roundCaption.rectTransform, 206f, 4f, 48f, 48f); roundCaption.verticalAlignment = VerticalAlignmentOptions.Middle;
         // 回合点按 MaxRounds 推导，改回合数不会压在一起
         const float dotStart = 244f, dotStep = 15f;
         for (int i = 0; i < GameFlow.MaxRounds; i++) {
             Image dot = UIFactory.Circle(t, "Dot" + i, UIFactory.L(1f, 1f, 1f, 0.10f));
-            UIFactory.Place(dot.rectTransform, dotStart + i * dotStep, 23f, 10f, 10f);
-            roundDots.Add(dot);
+            UIFactory.Place(dot.rectTransform, dotStart + i * dotStep, 23f, 10f, 10f); roundDots.Add(dot);
         }
         float goldX = dotStart + GameFlow.MaxRounds * dotStep + 14f;
         Image pill = UIFactory.PanelSm(t, "GoldPill", UIFactory.A(UIFactory.Gold, 0.13f));
-        UIFactory.Place(pill.rectTransform, goldX, 12f, 112f, 32f);
-        goldPill = pill.rectTransform;
+        UIFactory.Place(pill.rectTransform, goldX, 12f, 112f, 32f); goldPill = pill.rectTransform;
         Image coin = UIFactory.Icon(pill.transform, "Coin", Resources.Load<Sprite>("Art/UI/icon_coin"), UIFactory.Gold);
         UIFactory.Place(coin.rectTransform, 10f, 8f, 15f, 15f);
         goldText = UIFactory.Text(pill.transform, "Gold", "15", 16f, UIFactory.Gold, TextAlignmentOptions.Left, FontStyles.Bold);
-        UIFactory.Place(goldText.rectTransform, 30f, 0f, 74f, 32f);
-        goldText.verticalAlignment = VerticalAlignmentOptions.Middle;
+        UIFactory.Place(goldText.rectTransform, 30f, 0f, 74f, 32f); goldText.verticalAlignment = VerticalAlignmentOptions.Middle;
         roundLabel = UIFactory.Label(t, "RoundLabel", "1 / 8", 11f, UIFactory.TextFaint, goldX + 118f, 4f, 52f, 48f);
         headerHint = UIFactory.Text(t, "Hint", Loc.T(Loc.L.PrepStatus), 12f, UIFactory.TextMuted);
-        RectTransform hintRt = headerHint.rectTransform;
-        hintRt.TopStretch(494f, 318f, 6f, 46f);
-        headerHint.verticalAlignment = VerticalAlignmentOptions.Middle;
-        headerHint.overflowMode = TextOverflowModes.Ellipsis;
+        RectTransform hintRt = headerHint.rectTransform; hintRt.TopStretch(494f, 318f, 6f, 46f);
+        headerHint.verticalAlignment = VerticalAlignmentOptions.Middle; headerHint.overflowMode = TextOverflowModes.Ellipsis;
         speedButton = UIFactory.Button(t, "Speed", "1×", UIFactory.L(1f, 1f, 1f, 0.07f), UIFactory.TextSoft, 13, 10f);
         UIFactory.PlaceRight((RectTransform)speedButton.transform, 122f, 12f, 44f, 32f);
-        speedLabel = speedButton.GetComponentInChildren<TextMeshProUGUI>();
-        speedButton.onClick.AddListener(RaiseSpeed);
+        speedLabel = speedButton.GetComponentInChildren<TextMeshProUGUI>(); speedButton.onClick.AddListener(RaiseSpeed);
         muteButton = UIFactory.IconButton(t, "Mute", "Art/UI/icon_sound", UIFactory.L(1f, 1f, 1f, 0.07f), UIFactory.TextSoft, 0f, 0f, 34f);
         UIFactory.PlaceRight((RectTransform)muteButton.transform, 174f, 11f, 34f, 34f);
         Transform muteIcon = muteButton.transform.Find("Icon");
-        muteIconImage = muteIcon != null ? muteIcon.GetComponent<Image>() : null;
-        muteButton.onClick.AddListener(RaiseMute);
+        muteIconImage = muteIcon != null ? muteIcon.GetComponent<Image>() : null; muteButton.onClick.AddListener(RaiseMute);
         codexButton = UIFactory.Button(t, "CodexButton", Loc.T(Loc.L.CodexTitle), UIFactory.L(1f, 1f, 1f, 0.07f), UIFactory.TextSoft, 11, 10f);
-        UIFactory.PlaceRight((RectTransform)codexButton.transform, 216f, 12f, 54f, 32f);
-        codexButton.onClick.AddListener(ShowCodex);
+        UIFactory.PlaceRight((RectTransform)codexButton.transform, 216f, 12f, 54f, 32f); codexButton.onClick.AddListener(ShowCodex);
         pauseButton = UIFactory.IconButton(t, "Pause", "Art/UI/icon_pause", UIFactory.L(1f, 1f, 1f, 0.07f), UIFactory.TextSoft, 0f, 0f, 34f);
-        UIFactory.PlaceRight((RectTransform)pauseButton.transform, 12f, 11f, 34f, 34f);
-        pauseButton.onClick.AddListener(RaisePause);
+        UIFactory.PlaceRight((RectTransform)pauseButton.transform, 12f, 11f, 34f, 34f); pauseButton.onClick.AddListener(RaisePause);
     }
     private void BuildTransition() {
         transitionLayer = UIFactory.Node("Transition", root);
-        UIFactory.Stretch(transitionLayer);
-        transitionGroup = transitionLayer.gameObject.AddComponent<CanvasGroup>();
-        transitionGroup.alpha = 0f;
-        transitionGroup.blocksRaycasts = false;
-        transitionLayer.gameObject.SetActive(false);
+        UIFactory.Stretch(transitionLayer); transitionGroup = transitionLayer.gameObject.AddComponent<CanvasGroup>(); transitionGroup.alpha = 0f;
+        transitionGroup.blocksRaycasts = false; transitionLayer.gameObject.SetActive(false);
         Image backdrop = UIFactory.Solid(transitionLayer, "Backdrop", UIFactory.L(0.015f, 0.02f, 0.04f, 0.97f));
         UIFactory.Stretch(backdrop.rectTransform);
         transitionTitle = UIFactory.Text(transitionLayer, "Title", "", 42f, UIFactory.Gold, TextAlignmentOptions.Center, FontStyles.Bold);
-        RectTransform tr = transitionTitle.rectTransform;
-        tr.anchorMin = new Vector2(0f, 0.5f);
-        tr.anchorMax = new Vector2(1f, 0.5f);
-        tr.offsetMin = new Vector2(0f, 6f);
-        tr.offsetMax = new Vector2(0f, 90f);
+        RectTransform tr = transitionTitle.rectTransform; tr.anchorMin = new Vector2(0f, 0.5f); tr.anchorMax = new Vector2(1f, 0.5f);
+        tr.offsetMin = new Vector2(0f, 6f); tr.offsetMax = new Vector2(0f, 90f);
         transitionSub = UIFactory.Text(transitionLayer, "Sub", "", 15f, UIFactory.TextSoft, TextAlignmentOptions.Center);
-        RectTransform sr = transitionSub.rectTransform;
-        sr.anchorMin = new Vector2(0f, 0.5f);
-        sr.anchorMax = new Vector2(1f, 0.5f);
-        sr.offsetMin = new Vector2(0f, -44f);
-        sr.offsetMax = new Vector2(0f, 4f);
+        RectTransform sr = transitionSub.rectTransform; sr.anchorMin = new Vector2(0f, 0.5f); sr.anchorMax = new Vector2(1f, 0.5f);
+        sr.offsetMin = new Vector2(0f, -44f); sr.offsetMax = new Vector2(0f, 4f);
     }
     // ------------------------------------------------------------ 转场
     public void ToBattle(int round, string enemyName, Action onBattleShown) {
@@ -257,50 +192,33 @@ public class MainUIManager : MonoBehaviour {
         yield return Fade(0f, 1f, 0.16f);
         // 转到全黑那一帧才换界面，屏幕上永远不会闪空
         if (toBattle) { battle.Show(); prep.Hide(); Screen = PhaseScreen.Battle; } else { prep.Show(); battle.Hide(); Screen = PhaseScreen.Prep; }
-        if (midAction != null) midAction();
-        yield return new WaitForSecondsRealtime(0.06f);
-        yield return Fade(1f, 0f, 0.2f);
-        transitionLayer.gameObject.SetActive(false);
-        transitionRoutine = null;
+        if (midAction != null) midAction(); yield return new WaitForSecondsRealtime(0.06f); yield return Fade(1f, 0f, 0.2f);
+        transitionLayer.gameObject.SetActive(false); transitionRoutine = null;
     }
     private IEnumerator Fade(float from, float to, float duration) {
         float t = 0f;
         while (t < duration) {
-            t += Time.unscaledDeltaTime;
-            transitionGroup.alpha = Mathf.Lerp(from, to, UIFactory.Anim.Ease(Mathf.Clamp01(t / duration)));
+            t += Time.unscaledDeltaTime; transitionGroup.alpha = Mathf.Lerp(from, to, UIFactory.Anim.Ease(Mathf.Clamp01(t / duration)));
             yield return null;
         }
         transitionGroup.alpha = to;
     }
     public void CancelTransition() {
-        if (transitionRoutine != null) StopCoroutine(transitionRoutine);
-        transitionRoutine = null;
+        if (transitionRoutine != null) StopCoroutine(transitionRoutine); transitionRoutine = null;
         if (transitionLayer != null) transitionLayer.gameObject.SetActive(false);
     }
     public void ShowPrepImmediate() {
-        CancelTransition();
-        Screen = PhaseScreen.Prep;
-        prep.Show();
-        battle.Hide();
+        CancelTransition(); Screen = PhaseScreen.Prep; prep.Show(); battle.Hide();
     }
     public void ShowBattleImmediate() {
-        CancelTransition();
-        Screen = PhaseScreen.Battle;
-        battle.Show();
-        prep.Hide();
+        CancelTransition(); Screen = PhaseScreen.Battle; battle.Show(); prep.Hide();
     }
     // ------------------------------------------------------------ 标题
     public void ShowTitle(bool hasSave, int lastRound) {
-        Screen = PhaseScreen.Title;
-        title.Show(hasSave, lastRound);
-        SetTopBarVisible(false);
-        prep.Hide();
-        battle.Hide();
+        Screen = PhaseScreen.Title; title.Show(hasSave, lastRound); SetTopBarVisible(false); prep.Hide(); battle.Hide();
     }
     public void HideTitle() {
-        title.Hide();
-        SetTopBarVisible(true);
-        ShowPrepImmediate();
+        title.Hide(); SetTopBarVisible(true); ShowPrepImmediate();
     }
     private void SetTopBarVisible(bool visible) {
         if (root == null) return;
@@ -310,66 +228,39 @@ public class MainUIManager : MonoBehaviour {
     // ------------------------------------------------------------ 弹层
     private void BuildOverlay() {
         overlayDim = UIFactory.Solid(root, "Overlay", UIFactory.Dim);
-        UIFactory.Stretch(overlayDim.rectTransform);
-        overlayDim.raycastTarget = true;
+        UIFactory.Stretch(overlayDim.rectTransform); overlayDim.raycastTarget = true;
         Image card = UIFactory.CardPanel(overlayDim.transform, "Card", UIFactory.PanelBg);
-        RectTransform cardRt = card.rectTransform;
-        cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
-        cardRt.pivot = new Vector2(0.5f, 0.5f);
-        cardRt.sizeDelta = new Vector2(600f, 380f);
+        RectTransform cardRt = card.rectTransform; cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+        cardRt.pivot = new Vector2(0.5f, 0.5f); cardRt.sizeDelta = new Vector2(600f, 380f);
         overlayTitle = UIFactory.Text(cardRt, "Title", "", 26f, UIFactory.Gold, TextAlignmentOptions.Center, FontStyles.Bold);
-        RectTransform tr = overlayTitle.rectTransform;
-        tr.TopStretch(UIFactory.S5, UIFactory.S5, 20f, 84f);
+        RectTransform tr = overlayTitle.rectTransform; tr.TopStretch(UIFactory.S5, UIFactory.S5, 20f, 84f);
         overlayBody = UIFactory.Paragraph(cardRt, "Body", "", 12.5f, UIFactory.TextSoft, TextAlignmentOptions.Top);
-        RectTransform br = overlayBody.rectTransform;
-        br.anchorMin = Vector2.zero;
-        br.anchorMax = Vector2.one;
-        br.offsetMin = new Vector2(UIFactory.S5, 146f);
-        br.offsetMax = new Vector2(-UIFactory.S5, -70f);
+        RectTransform br = overlayBody.rectTransform; br.anchorMin = Vector2.zero; br.anchorMax = Vector2.one;
+        br.offsetMin = new Vector2(UIFactory.S5, 146f); br.offsetMax = new Vector2(-UIFactory.S5, -70f);
         overlayStats = UIFactory.Text(cardRt, "Stats", "", 12f, UIFactory.TextMain, TextAlignmentOptions.Center);
-        RectTransform st = overlayStats.rectTransform;
-        st.anchorMin = new Vector2(0f, 0f);
-        st.anchorMax = new Vector2(1f, 0f);
-        st.pivot = new Vector2(0.5f, 0f);
-        st.offsetMin = new Vector2(UIFactory.S5, 112f);
-        st.offsetMax = new Vector2(-UIFactory.S5, 144f);
+        RectTransform st = overlayStats.rectTransform; st.anchorMin = new Vector2(0f, 0f); st.anchorMax = new Vector2(1f, 0f);
+        st.pivot = new Vector2(0.5f, 0f); st.offsetMin = new Vector2(UIFactory.S5, 112f); st.offsetMax = new Vector2(-UIFactory.S5, 144f);
         overlayFooter = UIFactory.Text(cardRt, "Footer", "", 11f, UIFactory.TextFaint, TextAlignmentOptions.Center);
-        RectTransform fr = overlayFooter.rectTransform;
-        fr.anchorMin = new Vector2(0f, 0f);
-        fr.anchorMax = new Vector2(1f, 0f);
-        fr.pivot = new Vector2(0.5f, 0f);
-        fr.offsetMin = new Vector2(UIFactory.S5, 88f);
-        fr.offsetMax = new Vector2(-UIFactory.S5, 110f);
+        RectTransform fr = overlayFooter.rectTransform; fr.anchorMin = new Vector2(0f, 0f); fr.anchorMax = new Vector2(1f, 0f);
+        fr.pivot = new Vector2(0.5f, 0f); fr.offsetMin = new Vector2(UIFactory.S5, 88f); fr.offsetMax = new Vector2(-UIFactory.S5, 110f);
         overlaySecondary = UIFactory.Button(cardRt, "Secondary", "", UIFactory.L(1f, 1f, 1f, 0.09f), UIFactory.TextSoft, 14, 18f);
-        RectTransform scr = (RectTransform)overlaySecondary.transform;
-        scr.anchorMin = new Vector2(0f, 0f);
-        scr.anchorMax = new Vector2(0.5f, 0f);
-        scr.pivot = new Vector2(0.5f, 0f);
-        scr.offsetMin = new Vector2(UIFactory.S5, UIFactory.S5);
-        scr.offsetMax = new Vector2(-UIFactory.S2, 60f);
+        RectTransform scr = (RectTransform)overlaySecondary.transform; scr.anchorMin = new Vector2(0f, 0f); scr.anchorMax = new Vector2(0.5f, 0f);
+        scr.pivot = new Vector2(0.5f, 0f); scr.offsetMin = new Vector2(UIFactory.S5, UIFactory.S5); scr.offsetMax = new Vector2(-UIFactory.S2, 60f);
         overlaySecondaryLabel = overlaySecondary.GetComponentInChildren<TextMeshProUGUI>();
         overlaySecondary.onClick.AddListener(() => {
-            GameAudio.Play(Sfx.Click, 0.8f);
-            RunOverlay(overlaySecondaryAction);
+            GameAudio.Play(Sfx.Click, 0.8f); RunOverlay(overlaySecondaryAction);
         });
         overlayPrimary = UIFactory.Button(cardRt, "Primary", "", UIFactory.Gold, UIFactory.L(0.07f, 0.08f, 0.13f), 15, 18f);
-        RectTransform prc = (RectTransform)overlayPrimary.transform;
-        prc.anchorMin = new Vector2(0f, 0f);
-        prc.anchorMax = new Vector2(1f, 0f);
-        prc.pivot = new Vector2(0.5f, 0f);
-        prc.offsetMin = new Vector2(UIFactory.S5, UIFactory.S5);
-        prc.offsetMax = new Vector2(-UIFactory.S5, 60f);
+        RectTransform prc = (RectTransform)overlayPrimary.transform; prc.anchorMin = new Vector2(0f, 0f); prc.anchorMax = new Vector2(1f, 0f);
+        prc.pivot = new Vector2(0.5f, 0f); prc.offsetMin = new Vector2(UIFactory.S5, UIFactory.S5); prc.offsetMax = new Vector2(-UIFactory.S5, 60f);
         overlayPrimaryLabel = overlayPrimary.GetComponentInChildren<TextMeshProUGUI>();
         overlayPrimary.onClick.AddListener(() => {
-            GameAudio.Play(Sfx.Click, 0.8f);
-            RunOverlay(overlayPrimaryAction);
+            GameAudio.Play(Sfx.Click, 0.8f); RunOverlay(overlayPrimaryAction);
         });
         overlayDim.gameObject.SetActive(false);
     }
     private void RunOverlay(Action action) {
-        Action copy = action;
-        HideOverlay();
-        if (copy != null) copy();
+        Action copy = action; HideOverlay(); if (copy != null) copy();
     }
     public void ShowOverlay(string titleText, string body, string buttonLabel, Action action) {
         ShowOverlay(titleText, body, "", buttonLabel, action, null, null, UIFactory.Gold);
@@ -383,33 +274,21 @@ public class MainUIManager : MonoBehaviour {
     // 双按钮语义：secondary 为空时收掉左键，避免残留上一次绑定的回调。
     public void ShowOverlay(string titleText, string body, string footer, string primaryLabel, Action primaryAction,
         string secondaryLabel, Action secondaryAction, Color accent) {
-        if (overlayDim == null) return;
-        overlayTitle.text = titleText;
-        overlayTitle.color = accent;
-        overlayBody.text = body;
+        if (overlayDim == null) return; overlayTitle.text = titleText; overlayTitle.color = accent; overlayBody.text = body;
         overlayFooter.text = footer ?? "";
-        overlayPrimaryLabel.text = primaryLabel;
-        overlayPrimaryAction = primaryAction;
-        overlaySecondaryAction = secondaryAction;
-        bool two = !string.IsNullOrEmpty(secondaryLabel);
-        overlaySecondary.gameObject.SetActive(two);
+        overlayPrimaryLabel.text = primaryLabel; overlayPrimaryAction = primaryAction; overlaySecondaryAction = secondaryAction;
+        bool two = !string.IsNullOrEmpty(secondaryLabel); overlaySecondary.gameObject.SetActive(two);
         RectTransform prc = (RectTransform)overlayPrimary.transform;
         if (two) {
-            overlaySecondaryLabel.text = secondaryLabel;
-            prc.anchorMin = new Vector2(0.5f, 0f);
+            overlaySecondaryLabel.text = secondaryLabel; prc.anchorMin = new Vector2(0.5f, 0f);
             prc.offsetMin = new Vector2(UIFactory.S2, UIFactory.S5);
         } else {
-            prc.anchorMin = new Vector2(0f, 0f);
-            prc.offsetMin = new Vector2(UIFactory.S5, UIFactory.S5);
+            prc.anchorMin = new Vector2(0f, 0f); prc.offsetMin = new Vector2(UIFactory.S5, UIFactory.S5);
         }
-        overlayDim.gameObject.SetActive(true);
-        UIFocus.Select(overlayPrimary);
+        overlayDim.gameObject.SetActive(true); UIFocus.Select(overlayPrimary);
     }
     public void HideOverlay() {
-        if (overlayDim == null) return;
-        overlayDim.gameObject.SetActive(false);
-        overlayPrimaryAction = null;
-        overlaySecondaryAction = null;
+        if (overlayDim == null) return; overlayDim.gameObject.SetActive(false); overlayPrimaryAction = null; overlaySecondaryAction = null;
     }
     public void SetOverlayStats(string dealt, string taken, string rounds) {
         overlayStats.text = Loc.T(Loc.L.DamageDealt) + " " + dealt + "　" + Loc.T(Loc.L.DamageTaken) + " " + taken + "　" +
@@ -417,19 +296,13 @@ public class MainUIManager : MonoBehaviour {
     }
     private void BuildPause() {
         Image dim = UIFactory.Solid(root, "PauseLayer", UIFactory.Dim);
-        UIFactory.Stretch(dim.rectTransform);
-        dim.raycastTarget = true;
-        pauseLayer = dim.rectTransform;
-        pauseLayer.gameObject.SetActive(false);
+        UIFactory.Stretch(dim.rectTransform); dim.raycastTarget = true; pauseLayer = dim.rectTransform; pauseLayer.gameObject.SetActive(false);
         Image card = UIFactory.CardPanel(pauseLayer, "Card", UIFactory.PanelBg);
-        RectTransform cardRt = card.rectTransform;
-        cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
-        cardRt.pivot = new Vector2(0.5f, 0.5f);
-        cardRt.sizeDelta = new Vector2(420f, 470f);
+        RectTransform cardRt = card.rectTransform; cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+        cardRt.pivot = new Vector2(0.5f, 0.5f); cardRt.sizeDelta = new Vector2(420f, 470f);
         TextMeshProUGUI title = UIFactory.Text(cardRt, "Title", Loc.T(Loc.L.PauseTitle), 24f, UIFactory.Gold,
             TextAlignmentOptions.Center, FontStyles.Bold);
-        RectTransform tr = title.rectTransform;
-        tr.TopStretch(0f, 0f, 18f, 76f);
+        RectTransform tr = title.rectTransform; tr.TopStretch(0f, 0f, 18f, 76f);
         RectTransform buttons = UIFactory.Node("Buttons", cardRt);
         buttons.TopStretch(UIFactory.S5, UIFactory.S5, 66f, 418f);
         PauseButton(buttons, 0, Loc.T(Loc.L.PauseResume), UIFactory.Gold, UIFactory.L(0.07f, 0.08f, 0.13f), RaisePause);
@@ -443,84 +316,54 @@ public class MainUIManager : MonoBehaviour {
         PauseButton(buttons, 5, Loc.T(Loc.L.SettingsTitle), UIFactory.L(1f, 1f, 1f, 0.08f), UIFactory.TextSoft,
             () => { HidePauseForModal(); ShowSettings(); });
         pauseRecords = UIFactory.Paragraph(cardRt, "Records", "", 11f, UIFactory.TextFaint, TextAlignmentOptions.Top);
-        RectTransform rr = pauseRecords.rectTransform;
-        rr.anchorMin = new Vector2(0f, 0f);
-        rr.anchorMax = new Vector2(1f, 0f);
-        rr.pivot = new Vector2(0.5f, 0f);
-        rr.offsetMin = new Vector2(UIFactory.S5, 74f);
-        rr.offsetMax = new Vector2(-UIFactory.S5, 128f);
+        RectTransform rr = pauseRecords.rectTransform; rr.anchorMin = new Vector2(0f, 0f); rr.anchorMax = new Vector2(1f, 0f);
+        rr.pivot = new Vector2(0.5f, 0f); rr.offsetMin = new Vector2(UIFactory.S5, 74f); rr.offsetMax = new Vector2(-UIFactory.S5, 128f);
         Image volumeIcon = UIFactory.Icon(cardRt, "VolIcon", Resources.Load<Sprite>("Art/UI/icon_sound"), UIFactory.TextFaint);
-        RectTransform vr = volumeIcon.rectTransform;
-        vr.anchorMin = vr.anchorMax = new Vector2(0f, 0f);
-        vr.pivot = new Vector2(0f, 0f);
-        vr.anchoredPosition = new Vector2(UIFactory.S5, 30f);
-        vr.sizeDelta = new Vector2(16f, 16f);
+        RectTransform vr = volumeIcon.rectTransform; vr.anchorMin = vr.anchorMax = new Vector2(0f, 0f); vr.pivot = new Vector2(0f, 0f);
+        vr.anchoredPosition = new Vector2(UIFactory.S5, 30f); vr.sizeDelta = new Vector2(16f, 16f);
         Slider slider = UIFactory.Slider(cardRt, "Volume", UIFactory.Gold, UIFactory.S5 + 24f, 28f,
             420f - UIFactory.S5 * 2f - 24f, 18f, GameAudio.Volume);
         slider.onValueChanged.AddListener(SetVolume);
     }
     private Button PauseButton(RectTransform parent, int index, string label, Color bg, Color fg, Action action) {
         Button b = UIFactory.Button(parent, "P" + index, label, bg, fg, 13, 16f);
-        RectTransform rt = (RectTransform)b.transform;
-        rt.anchorMin = new Vector2(0f, 1f);
-        rt.anchorMax = new Vector2(1f, 1f);
-        rt.pivot = new Vector2(0.5f, 1f);
-        rt.offsetMin = new Vector2(0f, 0f);
-        rt.offsetMax = new Vector2(0f, 0f);
-        rt.sizeDelta = new Vector2(rt.sizeDelta.x, 36f);
-        rt.anchoredPosition = new Vector2(0f, -index * 44f);
-        b.onClick.AddListener(() => { GameAudio.Play(Sfx.Click, 0.8f); action(); });
-        return b;
+        RectTransform rt = (RectTransform)b.transform; rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f); rt.offsetMin = new Vector2(0f, 0f); rt.offsetMax = new Vector2(0f, 0f);
+        rt.sizeDelta = new Vector2(rt.sizeDelta.x, 36f); rt.anchoredPosition = new Vector2(0f, -index * 44f);
+        b.onClick.AddListener(() => { GameAudio.Play(Sfx.Click, 0.8f); action(); }); return b;
     }
     private void HidePauseForModal() { pauseLayer.gameObject.SetActive(false); }
     private void RaiseQuitToMenu() { pauseLayer.gameObject.SetActive(false); QuitToMenuClicked?.Invoke(); }
     // 重开要点两次：手滑一下不会把整局背包清掉。
     private void OnRestartPressed() {
         if (!restartArmed) {
-            restartArmed = true;
-            if (pauseRestartLabel != null) pauseRestartLabel.text = Loc.T(Loc.L.PauseRestartConfirm);
-            return;
+            restartArmed = true; if (pauseRestartLabel != null) pauseRestartLabel.text = Loc.T(Loc.L.PauseRestartConfirm); return;
         }
-        restartArmed = false;
-        if (pauseRestartLabel != null) pauseRestartLabel.text = Loc.T(Loc.L.PauseRestart);
-        pauseLayer.gameObject.SetActive(false);
-        RestartClicked?.Invoke();
+        restartArmed = false; if (pauseRestartLabel != null) pauseRestartLabel.text = Loc.T(Loc.L.PauseRestart);
+        pauseLayer.gameObject.SetActive(false); RestartClicked?.Invoke();
     }
     public void SetPaused(bool paused) {
         if (pauseLayer != null) pauseLayer.gameObject.SetActive(paused);
         if (paused) {
-            restartArmed = false;
-            if (pauseRestartLabel != null) pauseRestartLabel.text = Loc.T(Loc.L.PauseRestart);
-            UIFocus.Select(pauseRestart);
+            restartArmed = false; if (pauseRestartLabel != null) pauseRestartLabel.text = Loc.T(Loc.L.PauseRestart); UIFocus.Select(pauseRestart);
         }
     }
     public void SetRecords(string text) { if (pauseRecords != null) pauseRecords.text = text; }
     // ------------------------------------------------------------ Toast
     private void BuildToast() {
         toastRoot = UIFactory.Node("Toast", root);
-        UIFactory.Stretch(toastRoot);
-        toastRoot.gameObject.SetActive(false);
-        toastGroup = toastRoot.gameObject.AddComponent<CanvasGroup>();
+        UIFactory.Stretch(toastRoot); toastRoot.gameObject.SetActive(false); toastGroup = toastRoot.gameObject.AddComponent<CanvasGroup>();
         toastGroup.blocksRaycasts = false;
         Image pill = UIFactory.Pill(toastRoot, "Pill", UIFactory.A(UIFactory.PanelDeep, 0.96f));
-        RectTransform pr = pill.rectTransform;
-        pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0f);
-        pr.pivot = new Vector2(0.5f, 0f);
-        pr.anchoredPosition = new Vector2(0f, 96f);
-        pr.sizeDelta = new Vector2(460f, 38f);
-        UIFactory.AddStroke(pill, UIFactory.LineStrong);
+        RectTransform pr = pill.rectTransform; pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0f); pr.pivot = new Vector2(0.5f, 0f);
+        pr.anchoredPosition = new Vector2(0f, 96f); pr.sizeDelta = new Vector2(460f, 38f); UIFactory.AddStroke(pill, UIFactory.LineStrong);
         toastLabel = UIFactory.Text(pill.transform, "Label", "", 12f, UIFactory.TextMain, TextAlignmentOptions.Center);
-        UIFactory.Stretch(toastLabel.rectTransform);
-        toastLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
-        toastLabel.margin = new Vector4(UIFactory.S4, 0f, UIFactory.S4, 0f);
-        toastLabel.overflowMode = TextOverflowModes.Ellipsis;
+        UIFactory.Stretch(toastLabel.rectTransform); toastLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
+        toastLabel.margin = new Vector4(UIFactory.S4, 0f, UIFactory.S4, 0f); toastLabel.overflowMode = TextOverflowModes.Ellipsis;
     }
     public void Toast(string message) {
-        if (toastRoot == null || string.IsNullOrEmpty(message)) return;
-        toastLabel.text = message;
-        toastRoot.gameObject.SetActive(true);
-        toastUntil = Time.unscaledTime + 2.4f;
-        UIFactory.Anim.Fade(toastGroup, 1f, 0.12f);
+        if (toastRoot == null || string.IsNullOrEmpty(message)) return; toastLabel.text = message; toastRoot.gameObject.SetActive(true);
+        toastUntil = Time.unscaledTime + 2.4f; UIFactory.Anim.Fade(toastGroup, 1f, 0.12f);
     }
     private void Update() {
         if (toastRoot != null && toastRoot.gameObject.activeSelf && Time.unscaledTime > toastUntil) {
@@ -535,18 +378,12 @@ public class MainUIManager : MonoBehaviour {
     public void HideSettings() { if (settings != null) settings.Hide(); }
     // 设置改动后把音量真正推到音频层。
     public void ApplySettings() {
-        GameSettings s = GameSettings.Current;
-        GameAudio.Volume = s.masterVolume;
-        GameAudio.SfxVolume = s.sfxVolume;
-        GameMusic.Volume = s.musicVolume;
+        GameSettings s = GameSettings.Current; GameAudio.Volume = s.masterVolume; GameAudio.SfxVolume = s.sfxVolume; GameMusic.Volume = s.musicVolume;
     }
     public void SyncVolumeFromAudio() { }
     public void SetMusicMuted(bool muted) { GameMusic.Muted = muted; }
     public void SetVolume(float value) {
-        GameAudio.Volume = value;
-        GameSettings.Current.masterVolume = value;
-        GameSettings.Current.Save();
-        SettingsChanged?.Invoke();
+        GameAudio.Volume = value; GameSettings.Current.masterVolume = value; GameSettings.Current.Save(); SettingsChanged?.Invoke();
     }
     public void ShowCodex() { if (codexPanel != null) codexPanel.Show(); }
     public void HideCodex() { if (codexPanel != null) codexPanel.Close(); }
@@ -559,8 +396,7 @@ public class MainUIManager : MonoBehaviour {
     }
     public void HideChoices() { if (choiceOverlay != null) choiceOverlay.Hide(); }
     public void SetSkipVisible(bool visible) {
-        skipArmed = visible;
-        if (battle != null) battle.SetSkipInteractable(visible);
+        skipArmed = visible; if (battle != null) battle.SetSkipInteractable(visible);
     }
     private void OnHelpClosed() { }
     private void OnChoiceMade(int index) { }
@@ -572,8 +408,7 @@ public class MainUIManager : MonoBehaviour {
         if (roundLabel != null) roundLabel.text = Loc.T(Loc.L.RoundOf, current, total);
     }
     public void SetGold(int gold) {
-        if (goldText != null) goldText.text = gold.ToString();
-        if (goldPill != null) UIFactory.Anim.Punch(goldPill, 0.09f, 0.16f);
+        if (goldText != null) goldText.text = gold.ToString(); if (goldPill != null) UIFactory.Anim.Punch(goldPill, 0.09f, 0.16f);
     }
     public void SetPhase(string text, Color color) { SetHeaderHint(text); }
     public void SetHeaderHint(string text) { if (headerHint != null) headerHint.text = text; }
@@ -585,13 +420,11 @@ public class MainUIManager : MonoBehaviour {
         if (speedLabel != null) speedLabel.text = speed + "×";
     }
     public void SetMuted(bool muted) {
-        if (muteIconImage != null) muteIconImage.color = muted ? UIFactory.Red : UIFactory.TextSoft;
-        GameMusic.Muted = muted;
+        if (muteIconImage != null) muteIconImage.color = muted ? UIFactory.Red : UIFactory.TextSoft; GameMusic.Muted = muted;
     }
     public void SetTidyEnabled(bool enabled) { if (prep != null) prep.SetTidyEnabled(enabled); }
     public void RefreshCharacter(Character c) {
-        if (prep == null || c == null) return;
-        if (c.IsPlayer) prep.RefreshPlayer(c); else prep.RefreshEnemy(c);
+        if (prep == null || c == null) return; if (c.IsPlayer) prep.RefreshPlayer(c); else prep.RefreshEnemy(c);
         if (battle != null) battle.RefreshAll();
     }
     public void RefreshAll() {
@@ -623,11 +456,8 @@ public class MainUIManager : MonoBehaviour {
     }
     public void FocusPrimary() { if (prep != null) prep.FocusDefault(); }
     public void RebuildTexts() {
-        if (title != null) title.RebuildTexts();
-        if (prep != null) prep.RebuildTexts();
-        if (battle != null) battle.RebuildTexts();
-        if (codexPanel != null) codexPanel.RebuildTexts();
-        if (helpPanel != null) helpPanel.RebuildTexts();
+        if (title != null) title.RebuildTexts(); if (prep != null) prep.RebuildTexts(); if (battle != null) battle.RebuildTexts();
+        if (codexPanel != null) codexPanel.RebuildTexts(); if (helpPanel != null) helpPanel.RebuildTexts();
     }
     // ------------------------------------------------------------ 事件转发
     private void RaiseStartBattle() { StartBattleClicked?.Invoke(); }

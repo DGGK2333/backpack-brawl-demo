@@ -31,34 +31,25 @@ public class GameMusic : MonoBehaviour {
     public static void Init(GameObject host) {
         if (instance != null) return;
         GameObject go = new GameObject("GameMusic");
-        go.transform.SetParent(host != null ? host.transform : null, false);
-        instance = go.AddComponent<GameMusic>();
-        instance.muted = PlayerPrefs.GetInt(MuteKey, 0) == 1;
-        instance.musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolKey, 0.34f));
+        go.transform.SetParent(host != null ? host.transform : null, false); instance = go.AddComponent<GameMusic>();
+        instance.muted = PlayerPrefs.GetInt(MuteKey, 0) == 1; instance.musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolKey, 0.34f));
         instance.prep = instance.MakeSource("Prep"); instance.battle = instance.MakeSource("Battle");
         instance.StartCoroutine(instance.Build()); // 合成走协程，分帧完成
     }
     private AudioSource MakeSource(string name) {
-        GameObject go = new GameObject(name); go.transform.SetParent(transform, false);
-        AudioSource s = go.AddComponent<AudioSource>();
-        s.playOnAwake = false; s.loop = true; s.spatialBlend = 0f; s.volume = 0f; s.priority = 128;
-        return s;
+        GameObject go = new GameObject(name); go.transform.SetParent(transform, false); AudioSource s = go.AddComponent<AudioSource>();
+        s.playOnAwake = false; s.loop = true; s.spatialBlend = 0f; s.volume = 0f; s.priority = 128; return s;
     }
     private void OnDestroy() {
-        if (prepClip != null) Destroy(prepClip); if (battleClip != null) Destroy(battleClip);
-        instance = null;
+        if (prepClip != null) Destroy(prepClip); if (battleClip != null) Destroy(battleClip); instance = null;
     }
     public static void SetMood(bool battle) {
-        if (instance == null) return;
-        instance.battleMood = battle;
-        if (!instance.ready) return;
-        if (instance.fade != null) instance.StopCoroutine(instance.fade);
-        instance.fade = instance.StartCoroutine(instance.FadeTo(battle ? 1f : 0f));
+        if (instance == null) return; instance.battleMood = battle; if (!instance.ready) return;
+        if (instance.fade != null) instance.StopCoroutine(instance.fade); instance.fade = instance.StartCoroutine(instance.FadeTo(battle ? 1f : 0f));
     }
     public static void SetPaused(bool value) { if (instance != null) instance.paused = value; }
     private IEnumerator FadeTo(float target) { // 只动音量，不动音源，播放位置连续
-        float from = blend, t = 0f;
-        EnsurePlaying();
+        float from = blend, t = 0f; EnsurePlaying();
         while (t < 1.1f) { t += Time.unscaledDeltaTime; blend = Mathf.Lerp(from, target, Mathf.Clamp01(t / 1.1f)); yield return null; }
         blend = target; fade = null;
     }
@@ -70,27 +61,22 @@ public class GameMusic : MonoBehaviour {
         if (!ready) return;
         // 暂停 / 静音不去 Pause 音源，只把目标音量压到 0：恢复时位置连续，不会每暂停一次就从头播
         float master = (paused || muted) ? 0f : (GameAudio.Muted ? 0f : GameAudio.Volume) * musicVolume;
-        float k = 1f - Mathf.Exp(-7f * Time.unscaledDeltaTime);
-        prep.volume = Mathf.Lerp(prep.volume, master * (1f - blend), k);
+        float k = 1f - Mathf.Exp(-7f * Time.unscaledDeltaTime); prep.volume = Mathf.Lerp(prep.volume, master * (1f - blend), k);
         battle.volume = Mathf.Lerp(battle.volume, master * blend, k);
     }
     private IEnumerator Build() {
         int seed = System.Environment.TickCount, pb = Mathf.Max(1, Synth.Smp(60f / PrepBpm)), bb = Mathf.Max(1, Synth.Smp(60f / BattleBpm));
-        float[] buf = new float[pb * BeatsPerBar * Bars];
-        yield return Fill(buf, pb, false, seed);
+        float[] buf = new float[pb * BeatsPerBar * Bars]; yield return Fill(buf, pb, false, seed);
         prepClip = Synth.Clip("bgm_prep", buf, 0.62f);
-        buf = new float[bb * BeatsPerBar * Bars];
-        yield return Fill(buf, bb, true, seed + 977);
+        buf = new float[bb * BeatsPerBar * Bars]; yield return Fill(buf, bb, true, seed + 977);
         // 战斗段按 RMS 归一而不是峰值：鼓点会把峰值顶起来，按峰值归一反而让更激烈的一段实际更小声
         Synth.Level(buf, 0.105f, 0.92f);
         battleClip = Synth.Clip("bgm_battle", buf);
-        blend = battleMood ? 1f : 0f; ready = true;
-        EnsurePlaying();
+        blend = battleMood ? 1f : 0f; ready = true; EnsurePlaying();
     }
     // 把一整段的音符直接叠进缓冲区；每若干个声部让出一帧，长段合成也不会一次性阻塞主线程。
     private static IEnumerator Fill(float[] buf, int beat, bool battle, int seed) {
-        System.Random rng = new System.Random(seed);
-        int barLen = beat * BeatsPerBar, half = beat / 2, ops = 0;
+        System.Random rng = new System.Random(seed); int barLen = beat * BeatsPerBar, half = beat / 2, ops = 0;
         float padAtk = barLen / (float)Synth.Rate * 0.3f;
         for (int bar = 0; bar < Bars; bar++) {
             int at = bar * barLen; float[] chord = Chords[bar & 3]; float root = Roots[bar & 3];
@@ -113,8 +99,7 @@ public class GameMusic : MonoBehaviour {
             } else
                 Synth.Add(buf, at, barLen * 9 / 10, root, 0f, Wv.Bass, 0.14f, bar + 31, 0.012f, 7f, 0f, 0f, true);
             // 拨弦走和弦音，随机 ±9ms 抖动避免完全对齐的电子感
-            int[] pattern = battle ? ((bar & 1) == 0 ? BattleA : BattleB) : ((bar & 1) == 0 ? PrepA : PrepB);
-            int step = barLen / pattern.Length;
+            int[] pattern = battle ? ((bar & 1) == 0 ? BattleA : BattleB) : ((bar & 1) == 0 ? PrepA : PrepB); int step = barLen / pattern.Length;
             for (int s = 0; s < pattern.Length; s++) {
                 if (pattern[s] < 0) continue;
                 Synth.Add(buf, at + s * step + rng.Next(-9, 10) * Synth.Rate / 1000, Synth.Smp(0.30f), chord[pattern[s]] * 2f, 0f,

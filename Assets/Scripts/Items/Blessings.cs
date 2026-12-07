@@ -42,21 +42,16 @@ public static class Blessings {
     }
     // 抽 3 个不重复的祝福。
     public static List<int> PickThree(System.Random rng) {
-        List<int> pool = new List<int>();
-        for (int i = 0; i < nameKeys.Length; i++) pool.Add(i);
-        List<int> picked = new List<int>(3);
+        List<int> pool = new List<int>(); for (int i = 0; i < nameKeys.Length; i++) pool.Add(i); List<int> picked = new List<int>(3);
         for (int i = 0; i < 3 && pool.Count > 0; i++) {
-            int index = rng != null ? rng.Next(pool.Count) : Random.Range(0, pool.Count);
-            picked.Add(pool[index]);
-            pool.RemoveAt(index);
+            int index = rng != null ? rng.Next(pool.Count) : Random.Range(0, pool.Count); picked.Add(pool[index]); pool.RemoveAt(index);
         }
         return picked;
     }
     // 「本局祝福」的单行摘要，用于暂停面板与 Tooltip。
     public static string Summarize(List<int> owned) {
         if (owned == null || owned.Count == 0) return "";
-        List<string> parts = new List<string>();
-        for (int i = 0; i < owned.Count; i++) parts.Add(NameOf(owned[i]));
+        List<string> parts = new List<string>(); for (int i = 0; i < owned.Count; i++) parts.Add(NameOf(owned[i]));
         return string.Join(" · ", parts.ToArray());
     }
 }

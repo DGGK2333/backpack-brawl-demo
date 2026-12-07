@@ -43,21 +43,17 @@ public static class RunSave {
     }
     // 不完整解析，只读回合数用于标题界面显示（读不到返回 0）。
     public static int PeekRound() {
-        SavedRun data = Load();
-        return data != null ? data.round : 0;
+        SavedRun data = Load(); return data != null ? data.round : 0;
     }
     public static bool Save(SavedRun data) {
-        if (data == null) return false;
-        string target = Path, temp = target + TempSuffix;
+        if (data == null) return false; string target = Path, temp = target + TempSuffix;
         try {
-            string json = JsonUtility.ToJson(data);
-            File.WriteAllText(temp, json);
+            string json = JsonUtility.ToJson(data); File.WriteAllText(temp, json);
             // 原子替换：正式档要么是旧的完整内容，要么是新的完整内容
             if (File.Exists(target)) {
                 try { File.Replace(temp, target, null); } catch (Exception) {
                     // 部分文件系统不支持 Replace（FAT / 网络盘），退回删除后改名
-                    File.Delete(target);
-                    File.Move(temp, target);
+                    File.Delete(target); File.Move(temp, target);
                 }
             } else {
                 File.Move(temp, target);
@@ -72,8 +68,7 @@ public static class RunSave {
     public static SavedRun Load() {
         string json;
         try {
-            if (!File.Exists(Path)) return null;
-            json = File.ReadAllText(Path);
+            if (!File.Exists(Path)) return null; json = File.ReadAllText(Path);
         } catch (Exception e) {
             Debug.LogWarning("[RunSave] 读取失败: " + e.Message);
             return null;
@@ -81,28 +76,22 @@ public static class RunSave {
         // 空档 / 坏档：留一份 .bad 供排查，然后当成没有存档。
         // 以前这里静默返回 null，坏档会一直躺在磁盘上，之后的每一局都会先白问一次「继续上一局？」。
         if (string.IsNullOrEmpty(json)) {
-            Quarantine();
-            return null;
+            Quarantine(); return null;
         }
         SavedRun data = null;
         try { data = JsonUtility.FromJson<SavedRun>(json); } catch (Exception e) {
             Debug.LogWarning("[RunSave] 存档解析失败: " + e.Message);
         }
         if (data == null) {
-            Quarantine();
-            return null;
+            Quarantine(); return null;
         }
         // 版本不符不动文件：将来做迁移时还要读它
-        if (data.version != 1) return null;
-        if (data.round < 1 || data.round > GameFlow.MaxRounds) return null;
-        return data;
+        if (data.version != 1) return null; if (data.round < 1 || data.round > GameFlow.MaxRounds) return null; return data;
     }
     // 把读不出来的存档改名成 .bad，避免它一直挡住「新开一局」。
     private static void Quarantine() {
         try {
-            string bad = Path + BadSuffix;
-            if (File.Exists(bad)) File.Delete(bad);
-            File.Move(Path, bad);
+            string bad = Path + BadSuffix; if (File.Exists(bad)) File.Delete(bad); File.Move(Path, bad);
             Debug.LogWarning("[RunSave] 存档无法解析，已移动到 " + bad);
         } catch (Exception e) {
             Debug.LogWarning("[RunSave] 隔离坏档失败: " + e.Message);

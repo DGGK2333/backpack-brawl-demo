@@ -7,8 +7,7 @@ public static class UIFocus {
     private static EventSystem cached;
     public static EventSystem Events {
         get {
-            if (cached == null) cached = UnityEngine.Object.FindObjectOfType<EventSystem>();
-            return cached;
+            if (cached == null) cached = UnityEngine.Object.FindObjectOfType<EventSystem>(); return cached;
         }
     }
     public static bool HasSelection {
@@ -16,14 +15,12 @@ public static class UIFocus {
     }
     // 选中一个控件；不可用或未激活时静默跳过。
     public static void Select(Selectable target) {
-        if (target == null || Events == null) return;
-        if (!target.gameObject.activeInHierarchy || !target.IsInteractable()) return;
+        if (target == null || Events == null) return; if (!target.gameObject.activeInHierarchy || !target.IsInteractable()) return;
         Events.SetSelectedGameObject(target.gameObject);
     }
     // 首选不可用（例如已通关时「开始战斗」灰着）就退到备用控件。
     public static void Select(Selectable preferred, Selectable fallback) {
-        Select(preferred);
-        if (!HasSelection) Select(fallback);
+        Select(preferred); if (!HasSelection) Select(fallback);
     }
     public static void Clear() {
         if (Events != null) Events.SetSelectedGameObject(null);

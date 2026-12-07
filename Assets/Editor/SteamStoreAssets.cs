@@ -13,11 +13,7 @@ public static class SteamStoreAssets {
         public string Source;
         public float Vignette;
         public Spec(string name, int w, int h, string source, float vignette) {
-            Name = name;
-            W = w;
-            H = h;
-            Source = source;
-            Vignette = vignette;
+            Name = name; W = w; H = h; Source = source; Vignette = vignette;
         }
     }
     private static readonly Spec[] Capsules = {
@@ -32,29 +28,22 @@ public static class SteamStoreAssets {
     };
     [MenuItem("BackpackDemo/8. Build Store Assets")]
     public static void BuildStoreAssets() {
-        Directory.CreateDirectory(OutDir);
-        string root = Directory.GetParent(Application.dataPath).FullName;
-        int made = 0;
+        Directory.CreateDirectory(OutDir); string root = Directory.GetParent(Application.dataPath).FullName; int made = 0;
         foreach (Spec spec in Capsules) {
-            byte[] png = Compose(root, spec);
-            if (png == null) continue;
+            byte[] png = Compose(root, spec); if (png == null) continue;
             File.WriteAllBytes(Path.Combine(root, OutDir, spec.Name + ".png"), png);
             made++;
         }
-        List<string> shots = new List<string>();
-        int index = 1;
+        List<string> shots = new List<string>(); int index = 1;
         foreach (string rel in ScreenshotSources) {
-            string path = Path.Combine(root, rel);
-            if (!File.Exists(path)) continue;
+            string path = Path.Combine(root, rel); if (!File.Exists(path)) continue;
             byte[] png = Compose(root, new Spec("screenshot_" + index, 1920, 1080, rel, 0.18f));
             if (png == null) continue;
             File.WriteAllBytes(Path.Combine(root, OutDir, "screenshot_" + index + ".png"), png);
             shots.Add("store/screenshot_" + index + ".png");
-            index++;
-            made++;
+            index++; made++;
         }
-        WriteManifest(Path.Combine(root, OutDir), shots);
-        AssetDatabase.Refresh();
+        WriteManifest(Path.Combine(root, OutDir), shots); AssetDatabase.Refresh();
         Debug.Log("[SteamStoreAssets] 已生成 " + made + " 张素材到 " + OutDir + "（清单 store_manifest.json）");
     }
     // 铺满 + 中心向外压暗 + 1px 描边。任何源图都能得到目标尺寸。
@@ -66,11 +55,9 @@ public static class SteamStoreAssets {
         }
         Texture2D src = new Texture2D(2, 2, TextureFormat.RGBA32, false);
         if (!src.LoadImage(File.ReadAllBytes(path))) {
-            UnityEngine.Object.DestroyImmediate(src);
-            return null;
+            UnityEngine.Object.DestroyImmediate(src); return null;
         }
-        Texture2D outTex = new Texture2D(spec.W, spec.H, TextureFormat.RGBA32, false);
-        Color accent = new Color(0.96f, 0.73f, 0.18f);
+        Texture2D outTex = new Texture2D(spec.W, spec.H, TextureFormat.RGBA32, false); Color accent = new Color(0.96f, 0.73f, 0.18f);
         float aspectSrc = src.width / (float)src.height, aspectDst = spec.W / (float)spec.H;
         for (int y = 0; y < spec.H; y++) {
             for (int x = 0; x < spec.W; x++) {
@@ -82,15 +69,11 @@ public static class SteamStoreAssets {
                 c *= Mathf.Lerp(1f, 0.35f, Mathf.Clamp01(d) * spec.Vignette);
                 if (x < 2 || y < 2 || x >= spec.W - 2 || y >= spec.H - 2)
                     c = Color.Lerp(c, accent, 0.55f);
-                c.a = 1f;
-                outTex.SetPixel(x, y, c);
+                c.a = 1f; outTex.SetPixel(x, y, c);
             }
         }
-        outTex.Apply(false, false);
-        byte[] png = outTex.EncodeToPNG();
-        UnityEngine.Object.DestroyImmediate(src);
-        UnityEngine.Object.DestroyImmediate(outTex);
-        return png;
+        outTex.Apply(false, false); byte[] png = outTex.EncodeToPNG(); UnityEngine.Object.DestroyImmediate(src);
+        UnityEngine.Object.DestroyImmediate(outTex); return png;
     }
     private static void WriteManifest(string dir, List<string> screenshots) {
         List<string> lines = new List<string>();

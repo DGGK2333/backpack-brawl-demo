@@ -44,18 +44,15 @@ internal static class Synth {
     }
     // 按峰值归一后建 AudioClip，防削波。
     public static AudioClip Clip(string name, float[] b, float peak = 0.9f) {
-        float max = 0.0001f;
-        for (int i = 0; i < b.Length; i++) max = Mathf.Max(max, Mathf.Abs(b[i]));
+        float max = 0.0001f; for (int i = 0; i < b.Length; i++) max = Mathf.Max(max, Mathf.Abs(b[i]));
         for (int i = 0; i < b.Length; i++) b[i] = Mathf.Clamp(b[i] * peak / max, -1f, 1f);
-        AudioClip c = AudioClip.Create(name, b.Length, 1, Rate, false);
-        c.SetData(b, 0); return c;
+        AudioClip c = AudioClip.Create(name, b.Length, 1, Rate, false); c.SetData(b, 0); return c;
     }
     // 按 RMS 归一（响度更贴听感），再用峰值上限兜一层防削波。
     public static void Level(float[] b, float targetRms, float maxPeak) {
         double sum = 0; float peak = 0.0001f;
         for (int i = 0; i < b.Length; i++) { sum += (double)b[i] * b[i]; peak = Mathf.Max(peak, Mathf.Abs(b[i])); }
-        float rms = Mathf.Sqrt((float)(sum / Mathf.Max(1, b.Length)));
-        if (rms <= 0.00001f) return;
+        float rms = Mathf.Sqrt((float)(sum / Mathf.Max(1, b.Length))); if (rms <= 0.00001f) return;
         float g = targetRms / rms; if (peak * g > maxPeak) g = maxPeak / peak;
         for (int i = 0; i < b.Length; i++) b[i] = Mathf.Clamp(b[i] * g, -1f, 1f);
     }
@@ -78,38 +75,27 @@ public static class GameAudio {
     { get { return sfxVolume; } set { sfxVolume = Mathf.Clamp01(value); if (loaded) PlayerPrefs.SetFloat(SfxKey, sfxVolume); } }
     // 落盘一次，暂停菜单关闭时调用。
     public static void Flush() {
-        PlayerPrefs.SetInt(MuteKey, muted ? 1 : 0);
-        PlayerPrefs.SetFloat(VolKey, volume);
-        PlayerPrefs.SetFloat(SfxKey, sfxVolume);
-        PlayerPrefs.Save();
+        PlayerPrefs.SetInt(MuteKey, muted ? 1 : 0); PlayerPrefs.SetFloat(VolKey, volume); PlayerPrefs.SetFloat(SfxKey, sfxVolume); PlayerPrefs.Save();
     }
     public static void Init(GameObject host) {
-        if (source != null || host == null) return;
-        muted = PlayerPrefs.GetInt(MuteKey, 0) == 1;
-        volume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolKey, 0.55f));
-        sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(SfxKey, 1f)); loaded = true;
-        source = host.GetComponent<AudioSource>();
-        if (source == null) source = host.AddComponent<AudioSource>();
-        source.playOnAwake = false; source.loop = false; source.spatialBlend = 0f;
-        source.volume = 1f; source.priority = 64;
+        if (source != null || host == null) return; muted = PlayerPrefs.GetInt(MuteKey, 0) == 1;
+        volume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolKey, 0.55f)); sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(SfxKey, 1f)); loaded = true;
+        source = host.GetComponent<AudioSource>(); if (source == null) source = host.AddComponent<AudioSource>();
+        source.playOnAwake = false; source.loop = false; source.spatialBlend = 0f; source.volume = 1f; source.priority = 64;
         // 只预热开场必响的三个，其余首次 Play 时惰性合成（单个 <2ms），不会一次性整批阻塞主线程
         BuildOne(Sfx.Click); BuildOne(Sfx.Hover); BuildOne(Sfx.Error);
     }
     public static void ToggleMute() { Muted = !muted; if (!muted) Play(Sfx.Click); }
     public static void Play(Sfx sfx, float gain = 1f) {
-        if (source == null || muted) return;
-        AudioClip[] v;
+        if (source == null || muted) return; AudioClip[] v;
         if (!clips.TryGetValue(sfx, out v)) { BuildOne(sfx); if (!clips.TryGetValue(sfx, out v)) return; }
         int start = Random.Range(0, v.Length);
         for (int i = 0; i < v.Length; i++) { // 变体槽可能留空，随机起点后顺延到第一个非空槽
-            AudioClip c = v[(start + i) % v.Length]; if (c == null) continue;
-            source.PlayOneShot(c, Mathf.Clamp01(volume * sfxVolume * gain));
-            return;
+            AudioClip c = v[(start + i) % v.Length]; if (c == null) continue; source.PlayOneShot(c, Mathf.Clamp01(volume * sfxVolume * gain)); return;
         }
     }
     internal static void BuildOne(Sfx sfx) {
-        if (clips.ContainsKey(sfx)) return;
-        AudioClip[] arr = new AudioClip[Variants];
+        if (clips.ContainsKey(sfx)) return; AudioClip[] arr = new AudioClip[Variants];
         for (int i = 0; i < Variants; i++) {
             // 三个变体相差约一个半音，配合各自独立的随机相位，同一操作连点也不会机械重复
             float pitch = i == 0 ? 1f : i == 1 ? 1.0595f : 0.9439f;
@@ -151,8 +137,7 @@ public static class GameAudio {
     };
     // 把一条配方渲染进缓冲区：p 为变体音高倍率，i 用于错开随机相位。
     private static float[] Voice(float[][] layers, float p, int i) {
-        float dur = 0f; for (int n = 0; n < layers.Length; n++) dur = Mathf.Max(dur, layers[n][0] + layers[n][1]);
-        float[] b = Synth.Buf(dur);
+        float dur = 0f; for (int n = 0; n < layers.Length; n++) dur = Mathf.Max(dur, layers[n][0] + layers[n][1]); float[] b = Synth.Buf(dur);
         for (int n = 0; n < layers.Length; n++) {
             float[] r = layers[n];
             Synth.Add(b, Synth.Smp(r[0]), Synth.Smp(r[1]), r[2] * p, r[3] * p, (Wv)(int)r[9], r[4],

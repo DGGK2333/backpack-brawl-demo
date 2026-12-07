@@ -32,8 +32,7 @@ public static class DemoFontBuilder {
             return;
         }
         fontAsset.name = "GameFont SDF";
-        fontAsset.atlasPopulationMode = AtlasPopulationMode.Dynamic;
-        int missing = Prebake(fontAsset);
+        fontAsset.atlasPopulationMode = AtlasPopulationMode.Dynamic; int missing = Prebake(fontAsset);
         if (missing > 0) Debug.LogWarning("[DemoFontBuilder] 有 " + missing + " 个字符在字体里没有字形");
         if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(OutputAssetPath) != null) AssetDatabase.DeleteAsset(OutputAssetPath);
         AssetDatabase.CreateAsset(fontAsset, OutputAssetPath);
@@ -45,30 +44,21 @@ public static class DemoFontBuilder {
             fontAsset.atlasTexture.name = "GameFont SDF Atlas";
             AssetDatabase.AddObjectToAsset(fontAsset.atlasTexture, fontAsset);
         }
-        EditorUtility.SetDirty(fontAsset);
-        AssetDatabase.SaveAssets();
-        AssetDatabase.Refresh();
-        ApplyAsDefaultFont(fontAsset);
+        EditorUtility.SetDirty(fontAsset); AssetDatabase.SaveAssets(); AssetDatabase.Refresh(); ApplyAsDefaultFont(fontAsset);
         Debug.Log("[DemoFontBuilder] 字体资产已生成: " + OutputAssetPath + "（已烘 " + fontAsset.characterTable.Count + " 字符）");
     }
     // 把界面文案（中/英）用到的字符 + 数字标点送进图集。
     private static int Prebake(TMP_FontAsset fontAsset) {
-        StringBuilder sb = new StringBuilder(4096);
-        for (int i = 32; i < 127; i++) sb.Append((char)i);
+        StringBuilder sb = new StringBuilder(4096); for (int i = 32; i < 127; i++) sb.Append((char)i);
         sb.Append("，。、；：？！“”‘’（）《》【】—…·×→←↑↓±≥≤%‰℃");
-        List<string> all = Loc.AllStrings();
-        for (int i = 0; i < all.Count; i++) sb.Append(all[i]);
+        List<string> all = Loc.AllStrings(); for (int i = 0; i < all.Count; i++) sb.Append(all[i]);
         // 装备名不在 Loc 里，单独收一遍（商店卡片、提示、图鉴都会印）
         ItemFactory.InitializeItemDatabase();
         foreach (ItemData d in ItemFactory.GetAllItems().Values) {
-            sb.Append(d.itemName);
-            sb.Append(d.StatsLine());
+            sb.Append(d.itemName); sb.Append(d.StatsLine());
         }
-        sb.Append(Loc.T(Loc.L.You));
-        sb.Append(Loc.T(Loc.L.Enemy));
-        HashSet<char> uniq = new HashSet<char>(sb.ToString());
-        List<char> chars = new List<char>(uniq);
-        int missingCount = 0;
+        sb.Append(Loc.T(Loc.L.You)); sb.Append(Loc.T(Loc.L.Enemy)); HashSet<char> uniq = new HashSet<char>(sb.ToString());
+        List<char> chars = new List<char>(uniq); int missingCount = 0;
         const int chunk = 400;
         for (int i = 0; i < chars.Count; i += chunk) {
             string part = new string(chars.GetRange(i, Mathf.Min(chunk, chars.Count - i)).ToArray()), missing = null;
@@ -93,18 +83,13 @@ public static class DemoFontBuilder {
     }
     private static void ApplyAsDefaultFont(TMP_FontAsset fontAsset) {
         TMP_Settings settings = Resources.Load<TMP_Settings>("TMP Settings");
-        if (settings == null) return;
-        SerializedObject so = new SerializedObject(settings);
+        if (settings == null) return; SerializedObject so = new SerializedObject(settings);
         SerializedProperty prop = so.FindProperty("m_defaultFontAsset");
-        if (prop == null) return;
-        prop.objectReferenceValue = fontAsset;
-        so.ApplyModifiedPropertiesWithoutUndo();
-        EditorUtility.SetDirty(settings);
+        if (prop == null) return; prop.objectReferenceValue = fontAsset; so.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(settings);
     }
     private static void EnsureFolder(string path) {
         if (AssetDatabase.IsValidFolder(path)) return;
         string parent = Path.GetDirectoryName(path).Replace('\\', '/');
-        if (!AssetDatabase.IsValidFolder(parent)) EnsureFolder(parent);
-        AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
+        if (!AssetDatabase.IsValidFolder(parent)) EnsureFolder(parent); AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
     }
 }

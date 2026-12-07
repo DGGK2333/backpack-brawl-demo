@@ -62,20 +62,16 @@ public static class Loc {
     public static event Action Changed;
     // 启动时调用一次。
     public static void Init(Lang lang) {
-        if (rows == null) Build();
-        int count = Enum.GetValues(typeof(L)).Length;
+        if (rows == null) Build(); int count = Enum.GetValues(typeof(L)).Length;
         if (rows.Length != count)
             Debug.LogError("[Loc] 文案表长度 " + rows.Length + " 与键数量 " + count + " 不一致，末尾文案会取错");
         current = lang;
     }
     public static void SetLanguage(Lang lang) {
-        if (current == lang) return;
-        current = lang;
-        if (Changed != null) Changed();
+        if (current == lang) return; current = lang; if (Changed != null) Changed();
     }
     public static string T(L key) {
-        if (rows == null) Build();
-        int i = (int)key;
+        if (rows == null) Build(); int i = (int)key;
         if (i < 0 || i >= rows.Length) {
             Debug.LogError("[Loc] 越界键: " + key);
             return "??" + key + "??";
@@ -90,11 +86,9 @@ public static class Loc {
     }
     // 全部文案（两种语言），供字体预烘用。
     public static List<string> AllStrings() {
-        if (rows == null) Build();
-        List<string> all = new List<string>(rows.Length * 2);
+        if (rows == null) Build(); List<string> all = new List<string>(rows.Length * 2);
         for (int i = 0; i < rows.Length; i++) {
-            all.Add(rows[i][0]);
-            all.Add(rows[i][1]);
+            all.Add(rows[i][0]); all.Add(rows[i][1]);
         }
         return all;
     }

@@ -52,8 +52,7 @@ public static class SteamBuild {
             Debug.LogError("[SteamBuild] Build Settings 里没有启用的场景，打包中止。请先把主场景加进去并勾选。");
             return;
         }
-        string version = ReadProjectVersion();
-        ApplyPlayerSettings(version);
+        string version = ReadProjectVersion(); ApplyPlayerSettings(version);
         string outputDir = Path.GetFullPath(Path.Combine(ProjectRoot, OutputDirRelative)), exePath = Path.Combine(outputDir, ExeName);
         try {
             if (!Directory.Exists(outputDir)) Directory.CreateDirectory(outputDir);
@@ -74,9 +73,7 @@ public static class SteamBuild {
             return;
         }
         // 出包成功才复制 AppID，避免留下半成品目录
-        CopyAppIdFile(outputDir);
-        string readmePath = WriteUploadReadme();
-        AssetDatabase.Refresh();
+        CopyAppIdFile(outputDir); string readmePath = WriteUploadReadme(); AssetDatabase.Refresh();
         Debug.Log("[SteamBuild] 打包完成 → " + exePath);
         Debug.Log("[SteamBuild] 上传说明 → " + readmePath);
         Debug.Log("[SteamBuild] 打包完成 → " + exePath + "；steam_appid.txt 已复制；上传步骤见 " + SteamRootRelative + "/README.txt");
@@ -87,25 +84,20 @@ public static class SteamBuild {
     // =======================================================================
     // 设置 PlayerSettings 里 Steam 版本需要的项。
     private static void ApplyPlayerSettings(string version) {
-        PlayerSettings.companyName = CompanyName;
-        PlayerSettings.productName = ProductName;
+        PlayerSettings.companyName = CompanyName; PlayerSettings.productName = ProductName;
         PlayerSettings.bundleVersion = string.IsNullOrEmpty(version) ? DefaultVersion : version;
         // 默认全屏 1920x1080
-        PlayerSettings.defaultScreenWidth = DefaultWidth;
-        PlayerSettings.defaultScreenHeight = DefaultHeight;
-        PlayerSettings.defaultIsNativeResolution = false;
-        PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+        PlayerSettings.defaultScreenWidth = DefaultWidth; PlayerSettings.defaultScreenHeight = DefaultHeight;
+        PlayerSettings.defaultIsNativeResolution = false; PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
         PlayerSettings.allowFullscreenSwitch = true;
         // 切出去不暂停（Steam 覆盖层 / 语音时体验更好），并且允许改窗口大小
-        PlayerSettings.runInBackground = true;
-        PlayerSettings.resizableWindow = true;
+        PlayerSettings.runInBackground = true; PlayerSettings.resizableWindow = true;
     }
     // 从 ProjectSettings/ProjectSettings.asset 里读 bundleVersion。 读不到就用 <see cref="DefaultVersion"/>。
     private static string ReadProjectVersion() {
         try {
             string path = Path.Combine(ProjectRoot, "ProjectSettings/ProjectSettings.asset");
-            if (!File.Exists(path)) return DefaultVersion;
-            string[] lines = File.ReadAllLines(path);
+            if (!File.Exists(path)) return DefaultVersion; string[] lines = File.ReadAllLines(path);
             for (int i = 0; i < lines.Length; i++) {
                 string line = lines[i].TrimStart();
                 if (!line.StartsWith("bundleVersion:", StringComparison.Ordinal)) continue;
@@ -119,12 +111,9 @@ public static class SteamBuild {
     }
     // 取 Build Settings 里已启用的场景。
     private static string[] CollectScenes() {
-        List<string> scenes = new List<string>();
-        EditorBuildSettingsScene[] all = EditorBuildSettings.scenes;
+        List<string> scenes = new List<string>(); EditorBuildSettingsScene[] all = EditorBuildSettings.scenes;
         for (int i = 0; i < all.Length; i++) {
-            if (all[i] == null || !all[i].enabled) continue;
-            if (string.IsNullOrEmpty(all[i].path)) continue;
-            scenes.Add(all[i].path);
+            if (all[i] == null || !all[i].enabled) continue; if (string.IsNullOrEmpty(all[i].path)) continue; scenes.Add(all[i].path);
         }
         return scenes.ToArray();
     }
@@ -194,8 +183,7 @@ public static class SteamBuild {
         sb.AppendLine();
         sb.AppendLine("注意：所有数值（AppID / DepotID / 账号）都要换成自己的，上面的 <尖括号> 都是占位。");
         try {
-            if (!Directory.Exists(steamRoot)) Directory.CreateDirectory(steamRoot);
-            File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
+            if (!Directory.Exists(steamRoot)) Directory.CreateDirectory(steamRoot); File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
         } catch (Exception e) {
             Debug.LogWarning("[SteamBuild] 写上传说明失败: " + e.Message);
         }

@@ -167,6 +167,44 @@ def merge_fields(masked):
     return out
 
 
+
+PACK_LIMIT = 150
+NO_PACK_HEAD = re.compile(
+    r'^(case\b|default:|else\b|#|\{|\}|using |namespace |class |struct |enum |interface |\[|///'
+    r'|public |private |protected |internal |static |readonly |const |extern )')
+
+
+def pack_statements(masked):
+    """同一块内连续的短语句并成一行：a = 1; b = 2;（顺序与作用域完全不变）"""
+    out = []
+    i = 0
+    while i < len(masked):
+        cur = masked[i]
+        indent = re.match(r'\s*', cur).group(0)
+        body = cur.strip()
+        plain = body.endswith(';') and not body.startswith('{') and not body.startswith('}')
+        if plain and not NO_PACK_HEAD.match(body) and '\x01' not in cur:
+            while i + 1 < len(masked):
+                nxt = masked[i + 1]
+                if re.match(r'\s*', nxt).group(0) != indent:
+                    break
+                nb = nxt.strip()
+                if not nb.endswith(';') or nb.startswith('{') or nb.startswith('}') or NO_PACK_HEAD.match(nb):
+                    break
+                if '\x01' in nxt:
+                    break
+                joined = cur.rstrip() + ' ' + nb
+                if len(unmask(joined)) > PACK_LIMIT:
+                    break
+                cur = joined
+                i += 1
+            out.append(cur)
+        else:
+            out.append(cur)
+        i += 1
+    return out
+
+
 def process(src):
     del GLOBAL[:]
     lines = [l.rstrip() for l in src.split('\n') if l.strip()]
@@ -300,7 +338,8 @@ def process(src):
         out.append(cur)
         i += 1
 
-    return '\n'.join(unmask(m) for m in out) + '\n'
+    masked = pack_statements(out)
+    return '\n'.join(unmask(m) for m in masked) + '\n'
 
 
 def main():

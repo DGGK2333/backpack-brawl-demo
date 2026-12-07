@@ -11,20 +11,12 @@ public static class RunRecords {
     public static float BestHit { get; private set; }
     public static int Kills { get; private set; }
     public static void Load() {
-        if (loaded) return;
-        loaded = true;
-        BestRound = PlayerPrefs.GetInt(KeyBest, 0);
-        Clears = PlayerPrefs.GetInt(KeyClears, 0);
-        Runs = PlayerPrefs.GetInt(KeyRuns, 0);
-        MaxCombo = PlayerPrefs.GetInt(KeyCombo, 0);
-        BestHit = PlayerPrefs.GetFloat(KeyHit, 0f);
+        if (loaded) return; loaded = true; BestRound = PlayerPrefs.GetInt(KeyBest, 0); Clears = PlayerPrefs.GetInt(KeyClears, 0);
+        Runs = PlayerPrefs.GetInt(KeyRuns, 0); MaxCombo = PlayerPrefs.GetInt(KeyCombo, 0); BestHit = PlayerPrefs.GetFloat(KeyHit, 0f);
         Kills = PlayerPrefs.GetInt(KeyKills, 0);
     }
     public static void BeginRun() {
-        Load();
-        Runs++;
-        PlayerPrefs.SetInt(KeyRuns, Runs);
-        PlayerPrefs.Save();
+        Load(); Runs++; PlayerPrefs.SetInt(KeyRuns, Runs); PlayerPrefs.Save();
     }
     // 提交一局成绩，返回是否刷新了最高回合纪录。
     public static bool Submit(int roundReached, bool cleared) {
@@ -32,45 +24,27 @@ public static class RunRecords {
     }
     // 提交一局成绩（含本局最佳连击 / 最高单次伤害 / 击杀数）。
     public static bool Submit(int roundReached, bool cleared, int runCombo, float runBestHit, int runKills) {
-        Load();
-        bool record = roundReached > BestRound;
+        Load(); bool record = roundReached > BestRound;
         if (record) {
-            BestRound = roundReached;
-            PlayerPrefs.SetInt(KeyBest, BestRound);
+            BestRound = roundReached; PlayerPrefs.SetInt(KeyBest, BestRound);
         }
         if (cleared) {
-            Clears++;
-            PlayerPrefs.SetInt(KeyClears, Clears);
+            Clears++; PlayerPrefs.SetInt(KeyClears, Clears);
         }
         if (runCombo > MaxCombo) {
-            MaxCombo = runCombo;
-            PlayerPrefs.SetInt(KeyCombo, MaxCombo);
+            MaxCombo = runCombo; PlayerPrefs.SetInt(KeyCombo, MaxCombo);
         }
         if (runBestHit > BestHit) {
-            BestHit = runBestHit;
-            PlayerPrefs.SetFloat(KeyHit, BestHit);
+            BestHit = runBestHit; PlayerPrefs.SetFloat(KeyHit, BestHit);
         }
         if (runKills > 0) {
-            Kills += runKills;
-            PlayerPrefs.SetInt(KeyKills, Kills);
+            Kills += runKills; PlayerPrefs.SetInt(KeyKills, Kills);
         }
-        PlayerPrefs.Save();
-        return record;
+        PlayerPrefs.Save(); return record;
     }
     public static void ClearAll() {
-        loaded = true;
-        BestRound = 0;
-        Clears = 0;
-        Runs = 0;
-        MaxCombo = 0;
-        BestHit = 0f;
-        Kills = 0;
-        PlayerPrefs.DeleteKey(KeyBest);
-        PlayerPrefs.DeleteKey(KeyClears);
-        PlayerPrefs.DeleteKey(KeyRuns);
-        PlayerPrefs.DeleteKey(KeyCombo);
-        PlayerPrefs.DeleteKey(KeyHit);
-        PlayerPrefs.DeleteKey(KeyKills);
-        PlayerPrefs.Save();
+        loaded = true; BestRound = 0; Clears = 0; Runs = 0; MaxCombo = 0; BestHit = 0f; Kills = 0; PlayerPrefs.DeleteKey(KeyBest);
+        PlayerPrefs.DeleteKey(KeyClears); PlayerPrefs.DeleteKey(KeyRuns); PlayerPrefs.DeleteKey(KeyCombo); PlayerPrefs.DeleteKey(KeyHit);
+        PlayerPrefs.DeleteKey(KeyKills); PlayerPrefs.Save();
     }
 }
