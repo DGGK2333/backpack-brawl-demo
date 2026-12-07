@@ -8,7 +8,7 @@ public class GameMusic : MonoBehaviour {
     private const string MuteKey = "bp_music_mute", VolKey = "bp_music_volume";
     private const float PrepBpm = 84f, BattleBpm = 104f;
     private const int BeatsPerBar = 4, Bars = 4;
-    private static readonly float[] Roots = { 55f, 43.65f, 65.41f, 49f };   // A1 F1 C2 G1
+    private static readonly float[] Roots = { 55f, 43.65f, 65.41f, 49f }; // A1 F1 C2 G1
     private static readonly float[][] Chords = { new[] { 220f, 261.63f, 329.63f }, new[] { 174.61f, 220f, 261.63f },
         new[] { 261.63f, 329.63f, 392f }, new[] { 196f, 246.94f, 293.66f } };
     // 拨弦型：-1 为空拍。准备段稀疏，战斗段密度翻倍。
@@ -18,7 +18,7 @@ public class GameMusic : MonoBehaviour {
     private AudioSource prep, battle;
     private AudioClip prepClip, battleClip;
     private bool ready, muted, paused, battleMood;
-    private float musicVolume = 0.34f, blend;   // blend: 0 = 纯准备段，1 = 纯战斗段
+    private float musicVolume = 0.34f, blend; // blend: 0 = 纯准备段，1 = 纯战斗段
     private Coroutine fade;
     public static bool InstanceReady => instance != null && instance.ready;
     public static bool Muted
@@ -36,7 +36,7 @@ public class GameMusic : MonoBehaviour {
         instance.muted = PlayerPrefs.GetInt(MuteKey, 0) == 1;
         instance.musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolKey, 0.34f));
         instance.prep = instance.MakeSource("Prep"); instance.battle = instance.MakeSource("Battle");
-        instance.StartCoroutine(instance.Build());   // 合成走协程，分帧完成
+        instance.StartCoroutine(instance.Build()); // 合成走协程，分帧完成
     }
     private AudioSource MakeSource(string name) {
         GameObject go = new GameObject(name); go.transform.SetParent(transform, false);
@@ -75,8 +75,7 @@ public class GameMusic : MonoBehaviour {
         battle.volume = Mathf.Lerp(battle.volume, master * blend, k);
     }
     private IEnumerator Build() {
-        int seed = System.Environment.TickCount;
-        int pb = Mathf.Max(1, Synth.Smp(60f / PrepBpm)), bb = Mathf.Max(1, Synth.Smp(60f / BattleBpm));
+        int seed = System.Environment.TickCount, pb = Mathf.Max(1, Synth.Smp(60f / PrepBpm)), bb = Mathf.Max(1, Synth.Smp(60f / BattleBpm));
         float[] buf = new float[pb * BeatsPerBar * Bars];
         yield return Fill(buf, pb, false, seed);
         prepClip = Synth.Clip("bgm_prep", buf, 0.62f);

@@ -18,8 +18,7 @@ public class MainUIManager : MonoBehaviour {
     public event Action ContinueClicked;
     public event Action QuitToMenuClicked;
     public event Action SettingsChanged;
-    private const float TopBarH = 56f;
-    private const float Margin = 24f;
+    private const float TopBarH = 56f, Margin = 24f;
     private Canvas canvas;
     private RectTransform root, dragLayer, toastRoot, transitionLayer;
     private CanvasGroup transitionGroup;
@@ -201,11 +200,7 @@ public class MainUIManager : MonoBehaviour {
         roundLabel = UIFactory.Label(t, "RoundLabel", "1 / 8", 11f, UIFactory.TextFaint, goldX + 118f, 4f, 52f, 48f);
         headerHint = UIFactory.Text(t, "Hint", Loc.T(Loc.L.PrepStatus), 12f, UIFactory.TextMuted);
         RectTransform hintRt = headerHint.rectTransform;
-        hintRt.anchorMin = new Vector2(0f, 1f);
-        hintRt.anchorMax = new Vector2(1f, 1f);
-        hintRt.pivot = new Vector2(0.5f, 1f);
-        hintRt.offsetMin = new Vector2(494f, -40f);
-        hintRt.offsetMax = new Vector2(-318f, -6f);
+        hintRt.TopStretch(494f, 318f, 6f, 46f);
         headerHint.verticalAlignment = VerticalAlignmentOptions.Middle;
         headerHint.overflowMode = TextOverflowModes.Ellipsis;
         speedButton = UIFactory.Button(t, "Speed", "1×", UIFactory.L(1f, 1f, 1f, 0.07f), UIFactory.TextSoft, 13, 10f);
@@ -324,11 +319,7 @@ public class MainUIManager : MonoBehaviour {
         cardRt.sizeDelta = new Vector2(600f, 380f);
         overlayTitle = UIFactory.Text(cardRt, "Title", "", 26f, UIFactory.Gold, TextAlignmentOptions.Center, FontStyles.Bold);
         RectTransform tr = overlayTitle.rectTransform;
-        tr.anchorMin = new Vector2(0f, 1f);
-        tr.anchorMax = new Vector2(1f, 1f);
-        tr.pivot = new Vector2(0.5f, 1f);
-        tr.offsetMin = new Vector2(UIFactory.S5, -64f);
-        tr.offsetMax = new Vector2(-UIFactory.S5, -20f);
+        tr.TopStretch(UIFactory.S5, UIFactory.S5, 20f, 84f);
         overlayBody = UIFactory.Paragraph(cardRt, "Body", "", 12.5f, UIFactory.TextSoft, TextAlignmentOptions.Top);
         RectTransform br = overlayBody.rectTransform;
         br.anchorMin = Vector2.zero;
@@ -438,17 +429,9 @@ public class MainUIManager : MonoBehaviour {
         TextMeshProUGUI title = UIFactory.Text(cardRt, "Title", Loc.T(Loc.L.PauseTitle), 24f, UIFactory.Gold,
             TextAlignmentOptions.Center, FontStyles.Bold);
         RectTransform tr = title.rectTransform;
-        tr.anchorMin = new Vector2(0f, 1f);
-        tr.anchorMax = new Vector2(1f, 1f);
-        tr.pivot = new Vector2(0.5f, 1f);
-        tr.offsetMin = new Vector2(0f, -58f);
-        tr.offsetMax = new Vector2(0f, -18f);
+        tr.TopStretch(0f, 0f, 18f, 76f);
         RectTransform buttons = UIFactory.Node("Buttons", cardRt);
-        buttons.anchorMin = new Vector2(0f, 1f);
-        buttons.anchorMax = new Vector2(1f, 1f);
-        buttons.pivot = new Vector2(0.5f, 1f);
-        buttons.offsetMin = new Vector2(UIFactory.S5, -352f);
-        buttons.offsetMax = new Vector2(-UIFactory.S5, -66f);
+        buttons.TopStretch(UIFactory.S5, UIFactory.S5, 66f, 418f);
         PauseButton(buttons, 0, Loc.T(Loc.L.PauseResume), UIFactory.Gold, UIFactory.L(0.07f, 0.08f, 0.13f), RaisePause);
         pauseRestart = PauseButton(buttons, 1, Loc.T(Loc.L.PauseRestart), UIFactory.L(1f, 1f, 1f, 0.08f), UIFactory.TextSoft, OnRestartPressed);
         pauseRestartLabel = pauseRestart.GetComponentInChildren<TextMeshProUGUI>();

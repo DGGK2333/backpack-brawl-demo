@@ -45,11 +45,7 @@ public class ItemTile : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         // 共鸣角标：左上角
         synergy = UIFactory.Pill(transform, "Synergy", UIFactory.A(UIFactory.Gold, 0.22f));
         RectTransform sr = synergy.rectTransform;
-        sr.anchorMin = new Vector2(0f, 1f);
-        sr.anchorMax = new Vector2(0f, 1f);
-        sr.pivot = new Vector2(0f, 1f);
-        sr.anchoredPosition = new Vector2(2f, -2f);
-        sr.sizeDelta = new Vector2(24f, 16f);
+        sr.At(2f, 2f, 24f, 16f);
         synergy.gameObject.SetActive(false);
         synergyLabel = UIFactory.Text(synergy.transform, "Count", "1", 11f, UIFactory.Gold, TextAlignmentOptions.Center, FontStyles.Bold);
         UIFactory.Stretch(synergyLabel.rectTransform);

@@ -216,8 +216,7 @@ public class QASelfTest : MonoBehaviour {
         bag.TryAutoArrange();
         Check(bag.GetAllItems().Count == before, "整理之后物品数量变了（" + before + " → " + bag.GetAllItems().Count + "）");
         // 武器份额之和恒为 1
-        float total = bag.GetWeaponAttackTotal();
-        float sum = 0f;
+        float total = bag.GetWeaponAttackTotal(), sum = 0f;
         List<Item> ws = bag.GetAllItems();
         for (int i = 0; i < ws.Count; i++)
             if (ws[i].data.itemType == ItemType.Weapon) sum += bag.GetWeaponShare(ws[i], total);
@@ -266,8 +265,7 @@ public class QALayoutAudit : MonoBehaviour {
             if (IsUnderInvisibleGroup(t.transform, groups)) continue;
             Vector3[] corners = new Vector3[4];
             t.rectTransform.GetWorldCorners(corners);
-            Vector3 min = canvasRt.InverseTransformPoint(corners[0]);
-            Vector3 max = canvasRt.InverseTransformPoint(corners[2]);
+            Vector3 min = canvasRt.InverseTransformPoint(corners[0]), max = canvasRt.InverseTransformPoint(corners[2]);
             // 滚动区里的内容超出可视范围是正常的（被 RectMask2D 裁掉），不算越界
             bool clipped = HasAncestor<RectMask2D>(t.transform, canvasRt);
             if (!clipped && (min.x < bounds.xMin - 2f || max.x > bounds.xMax + 2f || min.y < bounds.yMin - 2f || max.y > bounds.yMax + 2f))

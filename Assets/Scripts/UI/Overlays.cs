@@ -101,18 +101,10 @@ public class ChoiceOverlay : MonoBehaviour {
         frameRt.sizeDelta = new Vector2(560f, 460f);
         heading = UIFactory.Text(frameRt, "Heading", "", 20f, UIFactory.Gold, TextAlignmentOptions.Center, FontStyles.Bold);
         RectTransform hr = heading.rectTransform;
-        hr.anchorMin = new Vector2(0f, 1f);
-        hr.anchorMax = new Vector2(1f, 1f);
-        hr.pivot = new Vector2(0.5f, 1f);
-        hr.offsetMin = new Vector2(UIFactory.S5, -52f);
-        hr.offsetMax = new Vector2(-UIFactory.S5, -20f);
+        hr.TopStretch(UIFactory.S5, UIFactory.S5, 20f, 72f);
         body = UIFactory.Paragraph(frameRt, "Body", "", 11.5f, UIFactory.TextMuted, TextAlignmentOptions.Center);
         RectTransform br = body.rectTransform;
-        br.anchorMin = new Vector2(0f, 1f);
-        br.anchorMax = new Vector2(1f, 1f);
-        br.pivot = new Vector2(0.5f, 1f);
-        br.offsetMin = new Vector2(UIFactory.S5, -84f);
-        br.offsetMax = new Vector2(-UIFactory.S5, -56f);
+        br.TopStretch(UIFactory.S5, UIFactory.S5, 56f, 140f);
         for (int i = 0; i < 3; i++) {
             int index = i;
             Button b = UIFactory.ChoiceButton(frameRt, "Choice" + i, "", "", UIFactory.Gold, 0f, 0f, 0f, 0f);

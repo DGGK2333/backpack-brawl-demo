@@ -17,10 +17,8 @@ internal static class Synth {
         int len = buf.Length; if (len < 2 || dur <= 0 || amp <= 0f) return;
         int n = Mathf.Min(dur, len), start = wrap ? ((at % len) + len) % len : Mathf.Clamp(at, 0, len - 1);
         System.Random rng = new System.Random(seed * 7919 + (int)wv * 104729 + 17);
-        float ph = (float)rng.NextDouble() * 6.2832f, ph2 = (float)rng.NextDouble() * 6.2832f;
-        float det = 1f + (float)(rng.NextDouble() - 0.5) * 0.005f;
-        float cut = Mathf.Clamp01(noiseHz / Rate * 6.2832f), lp = 0f, prev = 0f;
-        float inv = 1f / dur, kAtk = 1f / (Mathf.Max(0.0004f, attack) * Rate);
+        float ph = (float)rng.NextDouble() * 6.2832f, ph2 = (float)rng.NextDouble() * 6.2832f, det = 1f + (float)(rng.NextDouble() - 0.5) * 0.005f;
+        float cut = Mathf.Clamp01(noiseHz / Rate * 6.2832f), lp = 0f, prev = 0f, inv = 1f / dur, kAtk = 1f / (Mathf.Max(0.0004f, attack) * Rate);
         // 衰减曲线先建表再查值：每个采样都调 Mathf.Pow 会让长音合成阻塞主线程几十毫秒
         for (int j = 0; j <= Res; j++) Shape[j] = Mathf.Pow(1f - j / (float)Res, decay);
         for (int i = 0; i < n; i++) {

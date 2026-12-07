@@ -6,63 +6,39 @@ using TMPro;
 // UI 设计系统与布局原语。 三层高度（底/面/浮）+ 8px 间距栅格 + 一档圆角 + 一套字阶，是整块界面的唯一来源。 所有容器走锚点 + 边距，因此在 1280×720 到 3440×1440 之间都能铺开。
 public static class UIFactory {
     // ---------------------------------------------------------------- 间距 / 圆角 / 字阶
-    public const float S1 = 4f, S2 = 8f, S3 = 12f, S4 = 16f, S5 = 24f, S6 = 32f, S7 = 48f;
-    public const float Radius = 6f;
+    public const float S1 = 4f, S2 = 8f, S3 = 12f, S4 = 16f, S5 = 24f, S6 = 32f, S7 = 48f, Radius = 6f;
     // 字阶。正文 13，次级 11.5，标题 18/24/32。
-    public const float F_Caption = 11f;
-    public const float F_Body = 13f;
-    public const float F_BodyLg = 15f;
-    public const float F_Title = 18f;
-    public const float F_Head = 24f;
-    public const float F_Display = 34f;
+    public const float F_Caption = 11f, F_Body = 13f, F_BodyLg = 15f, F_Title = 18f, F_Head = 24f, F_Display = 34f;
     // 小字号正文的可读底线（WCAG AA 对 4.5:1 的要求覆盖到 18.66px 以下）。
     public const float F_MinReadable = 11f;
     // ---------------------------------------------------------------- 色板
     // 最底：场景压在后面的那层。
     public static readonly Color Void = L(0.039f, 0.047f, 0.071f, 1f);
     // 面板底。
-    public static readonly Color PanelBg = L(0.071f, 0.086f, 0.126f, 0.97f);
-    public static readonly Color PanelBgSoft = L(0.090f, 0.110f, 0.161f, 0.95f);
+    public static readonly Color PanelBg = L(0.071f, 0.086f, 0.126f, 0.97f), PanelBgSoft = L(0.090f, 0.110f, 0.161f, 0.95f);
     // 更沉的一层：日志、商店背槽。
     public static readonly Color PanelDeep = L(0.047f, 0.059f, 0.090f, 0.92f);
     // 浮起的一层：卡片、可交互块。
-    public static readonly Color Card = L(0.106f, 0.129f, 0.184f, 1f);
-    public static readonly Color CardHover = L(0.133f, 0.161f, 0.227f, 1f);
+    public static readonly Color Card = L(0.106f, 0.129f, 0.184f, 1f), CardHover = L(0.133f, 0.161f, 0.227f, 1f);
     // 所有模态遮罩统一这一档。
-    public static readonly Color Dim = L(0.008f, 0.012f, 0.024f, 0.78f);
-    public static readonly Color Scrim = L(0.008f, 0.012f, 0.024f, 0.52f);
-    public static readonly Color PanelHeader = L(0.114f, 0.141f, 0.200f, 0.98f);
-    public static readonly Color Sunken = L(0f, 0f, 0f, 0.28f);
-    public static readonly Color Line = L(1f, 1f, 1f, 0.08f);
+    public static readonly Color Dim = L(0.008f, 0.012f, 0.024f, 0.78f), Scrim = L(0.008f, 0.012f, 0.024f, 0.52f);
+    public static readonly Color PanelHeader = L(0.114f, 0.141f, 0.200f, 0.98f), Sunken = L(0f, 0f, 0f, 0.28f), Line = L(1f, 1f, 1f, 0.08f);
     public static readonly Color LineStrong = L(1f, 1f, 1f, 0.16f);
-    public static readonly Color TextMain = L(0.941f, 0.953f, 0.980f, 1f);   // 13.1:1 on PanelBg
-    public static readonly Color TextSoft = L(0.792f, 0.827f, 0.886f, 1f);   // 9.4:1
-    public static readonly Color TextMuted = L(0.639f, 0.682f, 0.769f, 1f);  // 6.6:1
+    public static readonly Color TextMain = L(0.941f, 0.953f, 0.980f, 1f); // 13.1:1 on PanelBg
+    public static readonly Color TextSoft = L(0.792f, 0.827f, 0.886f, 1f); // 9.4:1
+    public static readonly Color TextMuted = L(0.639f, 0.682f, 0.769f, 1f); // 6.6:1
     // 次级提示文字，仍要过小字号 4.5:1。
-    public static readonly Color TextFaint = L(0.549f, 0.596f, 0.686f, 1f);  // 4.6:1
-    public static readonly Color Gold = L(0.961f, 0.729f, 0.180f, 1f);
-    public static readonly Color GoldDim = L(0.686f, 0.506f, 0.125f, 1f);
-    public static readonly Color Green = L(0.310f, 0.878f, 0.565f, 1f);
-    public static readonly Color Red = L(1f, 0.455f, 0.455f, 1f);
-    public static readonly Color RedDim = L(0.616f, 0.235f, 0.263f, 1f);
-    public static readonly Color Blue = L(0.325f, 0.659f, 1f, 1f);
+    public static readonly Color TextFaint = L(0.549f, 0.596f, 0.686f, 1f); // 4.6:1
+    public static readonly Color Gold = L(0.961f, 0.729f, 0.180f, 1f), GoldDim = L(0.686f, 0.506f, 0.125f, 1f), Green = L(0.310f, 0.878f, 0.565f, 1f);
+    public static readonly Color Red = L(1f, 0.455f, 0.455f, 1f), RedDim = L(0.616f, 0.235f, 0.263f, 1f), Blue = L(0.325f, 0.659f, 1f, 1f);
     public static readonly Color Violet = L(0.667f, 0.451f, 1f, 1f);
-    public static readonly Color BuyReadyBg = L(0.145f, 0.451f, 0.286f, 1f);  // 5.6:1 白字
-    public static readonly Color BuyReadyFg = L(1f, 1f, 1f, 1f);
-    public static readonly Color BuyPoorBg = L(0.114f, 0.263f, 0.184f, 1f);
-    public static readonly Color BuyPoorFg = L(0.749f, 0.827f, 0.769f, 1f);
-    public static readonly Color BuyLockedBg = L(0.129f, 0.149f, 0.200f, 1f);
-    public static readonly Color BuyLockedFg = L(0.706f, 0.741f, 0.812f, 1f);
-    public static readonly Color BuySoldBg = L(0.110f, 0.129f, 0.176f, 1f);
-    public static readonly Color BuySoldFg = L(0.612f, 0.651f, 0.729f, 1f);
+    public static readonly Color BuyReadyBg = L(0.145f, 0.451f, 0.286f, 1f); // 5.6:1 白字
+    public static readonly Color BuyReadyFg = L(1f, 1f, 1f, 1f), BuyPoorBg = L(0.114f, 0.263f, 0.184f, 1f), BuyPoorFg = L(0.749f, 0.827f, 0.769f, 1f);
+    public static readonly Color BuyLockedBg = L(0.129f, 0.149f, 0.200f, 1f), BuyLockedFg = L(0.706f, 0.741f, 0.812f, 1f);
+    public static readonly Color BuySoldBg = L(0.110f, 0.129f, 0.176f, 1f), BuySoldFg = L(0.612f, 0.651f, 0.729f, 1f);
     public static readonly Color BadgeBg = L(0.035f, 0.055f, 0.043f, 0.96f);
-    public const string HexGreen = "#4FE090";
-    public const string HexGold = "#F5B92E";
-    public const string HexRed = "#FF7474";
-    public const string HexBlue = "#53A8FF";
-    public const string HexMuted = "#A3AEC4";
-    public const string HexFaint = "#8C97AC";
-    public const string HexViolet = "#AA73FF";
+    public const string HexGreen = "#4FE090", HexGold = "#F5B92E", HexRed = "#FF7474", HexBlue = "#53A8FF", HexMuted = "#A3AEC4";
+    public const string HexFaint = "#8C97AC", HexViolet = "#AA73FF";
     public static Color L(float r, float g, float b, float a = 1f) { return new Color(r, g, b, a); }
     public static Color A(Color c, float a) { return new Color(c.r, c.g, c.b, a); }
     public static Color Lit(Color c, float t) { return Color.Lerp(c, Color.white, t); }
@@ -131,17 +107,11 @@ public static class UIFactory {
         return rt;
     }
     public static RectTransform Place(RectTransform rt, float x, float y, float w, float h) {
-        rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
-        rt.pivot = new Vector2(0f, 1f);
-        rt.anchoredPosition = new Vector2(x, -y);
-        rt.sizeDelta = new Vector2(w, h);
+        rt.At(x, y, w, h);
         return rt;
     }
     public static RectTransform PlaceRight(RectTransform rt, float x, float y, float w, float h) {
-        rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
-        rt.pivot = new Vector2(1f, 1f);
-        rt.anchoredPosition = new Vector2(-x, -y);
-        rt.sizeDelta = new Vector2(w, h);
+        rt.RightAt(x, y, w, h);
         return rt;
     }
     public static RectTransform PlaceCenter(RectTransform rt, float w, float h) {
@@ -159,6 +129,18 @@ public static class UIFactory {
     }
     // 铺满父级（等价于 FillRegion 的四边全 0）。
     public static RectTransform Fill(RectTransform rt) { return FillRegion(rt, 0f, 0f, 0f, 0f); }
+    // 扩展式摆位：5 行锚点样板换成一句 rt.FillIn(S3, S2, S3, 24f)，界面代码每个控件少 4 行。
+    public static RectTransform FillIn(this RectTransform rt) { return FillRegion(rt, 0f, 0f, 0f, 0f); }
+    public static RectTransform FillIn(this RectTransform rt, float left, float top, float right, float bottom) { return FillRegion(rt, left, top, right, bottom); }
+    public static RectTransform At(this RectTransform rt, float x, float y, float w, float h) { return Place(rt, x, y, w, h); }
+    public static RectTransform RightAt(this RectTransform rt, float x, float y, float w, float h) { return PlaceRight(rt, x, y, w, h); }
+    public static RectTransform Mid(this RectTransform rt, float w, float h, float dx = 0f, float dy = 0f) { return CenterAt(rt, w, h, dx, dy); }
+    public static RectTransform TopStretch(this RectTransform rt, float left, float right, float top, float h) { return InsetTop(rt, left, right, top, h); }
+    public static RectTransform BottomStretch(this RectTransform rt, float left, float right, float bottom, float h) {
+        rt.anchorMin = new Vector2(0f, 0f); rt.anchorMax = new Vector2(1f, 0f); rt.pivot = new Vector2(0.5f, 0f);
+        rt.offsetMin = new Vector2(left, bottom); rt.offsetMax = new Vector2(-right, bottom + h);
+        return rt;
+    }
     // 水平拉伸并留边距，垂直固定高度（顶部为基准）。
     public static RectTransform StretchX(RectTransform rt, float left, float right, float top, float h) {
         rt.anchorMin = new Vector2(0f, 1f);
@@ -497,8 +479,7 @@ public static class UIFactory {
     public static string ValueWithDelta(string total, float delta, string suffix = "") {
         total = (total ?? "-") + suffix;
         if (Mathf.Abs(delta) < 0.001f) return total;
-        string color = delta > 0f ? HexGreen : HexRed;
-        string sign = delta > 0f ? "+" : "-";
+        string color = delta > 0f ? HexGreen : HexRed, sign = delta > 0f ? "+" : "-";
         float abs = Mathf.Abs(delta);
         string shown = abs >= 10f ? Mathf.RoundToInt(abs).ToString() : abs.ToString("0.#");
         return total + "<size=11><color=" + color + "> " + sign + shown + suffix + "</color></size>";
@@ -526,8 +507,7 @@ public static class UIFactory {
             host.StartCoroutine(FadeRoutine(group, to, duration));
         }
         private static IEnumerator FadeRoutine(CanvasGroup group, float to, float duration) {
-            float from = group.alpha;
-            float t = 0f;
+            float from = group.alpha, t = 0f;
             while (t < duration && group != null) {
                 t += Time.unscaledDeltaTime;
                 group.alpha = Mathf.Lerp(from, to, Ease(Mathf.Clamp01(t / duration)));

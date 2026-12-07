@@ -107,8 +107,7 @@ public class GameSettings {
     // 原子写入设置文件。成功返回 true。
     public bool Save() {
         Clamp();
-        string target = FilePath;
-        string temp = target + TempSuffix;
+        string target = FilePath, temp = target + TempSuffix;
         try {
             string json = JsonUtility.ToJson(this, true);
             File.WriteAllText(temp, json);

@@ -24,15 +24,12 @@ public static class SteamBuild {
     // ProjectSettings 里没写版本时的兜底版本号。
     private const string DefaultVersion = "0.9.0";
     // 输出目录（工程根目录下的相对路径）。
-    private const string OutputDirRelative = "Build/Steam/BackpackBrawl";
-    private const string ExeName = "BackpackBrawl.exe";
+    private const string OutputDirRelative = "Build/Steam/BackpackBrawl", ExeName = "BackpackBrawl.exe";
     // Steam 相关附属文件放在上一级，方便连同说明一起上传。
-    private const string SteamRootRelative = "Build/Steam";
-    private const string AppIdFileName = "steam_appid.txt";
+    private const string SteamRootRelative = "Build/Steam", AppIdFileName = "steam_appid.txt";
     // 480 是 Spacewar，Valve 官方给的测试用 AppID。
     private const string PlaceholderAppId = "480";
-    private const int DefaultWidth = 1920;
-    private const int DefaultHeight = 1080;
+    private const int DefaultWidth = 1920, DefaultHeight = 1080;
     // 工程根目录（Assets 的上一级）。
     private static string ProjectRoot {
         get { return Path.GetDirectoryName(Application.dataPath); }
@@ -58,8 +55,7 @@ public static class SteamBuild {
         }
         string version = ReadProjectVersion();
         ApplyPlayerSettings(version);
-        string outputDir = Path.GetFullPath(Path.Combine(ProjectRoot, OutputDirRelative));
-        string exePath = Path.Combine(outputDir, ExeName);
+        string outputDir = Path.GetFullPath(Path.Combine(ProjectRoot, OutputDirRelative)), exePath = Path.Combine(outputDir, ExeName);
         try {
             if (!Directory.Exists(outputDir)) Directory.CreateDirectory(outputDir);
         } catch (Exception e) {
@@ -142,8 +138,7 @@ public static class SteamBuild {
     // 把工程根目录的 steam_appid.txt 复制到 exe 同目录。 文件里只有 AppID 数字：Steam 是按整数解析这一行的，写注释会解析失败。 根目录没有该文件时，这里补一个占位版。
     private static void CopyAppIdFile(string outputDir) {
         try {
-            string source = Path.Combine(ProjectRoot, AppIdFileName);
-            string target = Path.Combine(outputDir, AppIdFileName);
+            string source = Path.Combine(ProjectRoot, AppIdFileName), target = Path.Combine(outputDir, AppIdFileName);
             if (File.Exists(source)) {
                 File.Copy(source, target, true);
                 Debug.Log("[SteamBuild] 已复制 " + AppIdFileName + " → " + target);
@@ -158,8 +153,7 @@ public static class SteamBuild {
     }
     // 生成上传 Steam 的中文说明。
     private static string WriteUploadReadme() {
-        string steamRoot = Path.GetFullPath(Path.Combine(ProjectRoot, SteamRootRelative));
-        string path = Path.Combine(steamRoot, "README.txt");
+        string steamRoot = Path.GetFullPath(Path.Combine(ProjectRoot, SteamRootRelative)), path = Path.Combine(steamRoot, "README.txt");
         StringBuilder sb = new StringBuilder();
         sb.AppendLine("背包乱斗 / BackpackBrawl —— Steam 上传说明");
         sb.AppendLine("==========================================");

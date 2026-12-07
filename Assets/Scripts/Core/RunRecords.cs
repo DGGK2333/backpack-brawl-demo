@@ -1,11 +1,7 @@
 using UnityEngine;
 // 本地纪录：最高回合、通关次数、累计开局数。存于 PlayerPrefs。
 public static class RunRecords {
-    private const string KeyBest = "bp_best_round";
-    private const string KeyClears = "bp_clears";
-    private const string KeyRuns = "bp_runs";
-    private const string KeyCombo = "bp_max_combo";
-    private const string KeyHit = "bp_best_hit";
+    private const string KeyBest = "bp_best_round", KeyClears = "bp_clears", KeyRuns = "bp_runs", KeyCombo = "bp_max_combo", KeyHit = "bp_best_hit";
     private const string KeyKills = "bp_kills";
     private static bool loaded;
     public static int BestRound { get; private set; }

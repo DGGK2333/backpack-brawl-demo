@@ -37,8 +37,7 @@ public class DragGhost : MonoBehaviour {
     // 按物品与旋转状态重算尺寸（占格数 × 格边长）。
     public void Apply(ItemData data, bool rotated, float cellSize) {
         if (data == null) return;
-        int w = rotated ? data.gridHeight : data.gridWidth;
-        int h = rotated ? data.gridWidth : data.gridHeight;
+        int w = rotated ? data.gridHeight : data.gridWidth, h = rotated ? data.gridWidth : data.gridHeight;
         rt.sizeDelta = new Vector2(w * cellSize, h * cellSize);
         icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rotated ? -90f : 0f);
         icon.sprite = ItemArt.Get(data);

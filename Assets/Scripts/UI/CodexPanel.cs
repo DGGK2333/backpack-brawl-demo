@@ -7,7 +7,7 @@ public class CodexPanel : MonoBehaviour {
     private RectTransform root, content;
     private readonly List<Button> filterButtons = new List<Button>(5);
     private readonly List<TextMeshProUGUI> filterLabels = new List<TextMeshProUGUI>(5);
-    private int filter;   // 0 全部 / 1 武器 / 2 防具 / 3 饰品 / 4 消耗品
+    private int filter; // 0 全部 / 1 武器 / 2 防具 / 3 饰品 / 4 消耗品
     public bool Visible => root != null && root.gameObject.activeSelf;
     public RectTransform Layer => root;
     public int CardCount => content != null ? content.childCount : 0;
@@ -115,11 +115,7 @@ public class CodexPanel : MonoBehaviour {
         int col = index % columns, row = index / columns;
         Image frame = UIFactory.CardPanel(content, "Card" + index, UIFactory.Card);
         RectTransform rt = frame.rectTransform;
-        rt.anchorMin = new Vector2(0f, 1f);
-        rt.anchorMax = new Vector2(0f, 1f);
-        rt.pivot = new Vector2(0f, 1f);
-        rt.anchoredPosition = new Vector2(col * (w + gap), -row * (h + gap));
-        rt.sizeDelta = new Vector2(w, h);
+        rt.At(col * (w + gap), row * (h + gap), w, h);
         UIFactory.AddStroke(frame, UIFactory.A(UIFactory.RarityColor(d.rarity), 0.5f));
         Image icon = UIFactory.Icon(rt, "Icon", ItemArt.Get(d), Color.white);
         UIFactory.Place(icon.rectTransform, UIFactory.S2, UIFactory.S2, 44f, 44f);

@@ -22,10 +22,8 @@ public class ShopPanel : MonoBehaviour {
     private Button freezeButton;
     private TextMeshProUGUI freezeLabel;
     private Image freezeBg;
-    private int gold;
-    private int refreshPrice = 2;
-    private bool locked;
-    private bool frozen;
+    private int gold, refreshPrice = 2;
+    private bool locked, frozen;
     public int OfferCount => cards.Count;
     public bool Locked => locked;
     public bool Frozen => frozen;
@@ -82,16 +80,10 @@ public class ShopPanel : MonoBehaviour {
         c.Name.verticalAlignment = VerticalAlignmentOptions.Middle;
         c.Name.overflowMode = TextOverflowModes.Ellipsis;
         RectTransform nr = c.Name.rectTransform;
-        nr.anchorMin = new Vector2(0f, 1f);
-        nr.anchorMax = new Vector2(1f, 1f);
-        nr.offsetMin = new Vector2(72f, -56f);
-        nr.offsetMax = new Vector2(-UIFactory.S2, -36f);
+        nr.TopStretch(72f, UIFactory.S2, 36f, 92f);
         c.Badge = UIFactory.Pill(rt, "Badge", UIFactory.A(UIFactory.Gold, 0.20f));
         RectTransform br = c.Badge.rectTransform;
-        br.anchorMin = br.anchorMax = new Vector2(0f, 1f);
-        br.pivot = new Vector2(0f, 1f);
-        br.anchoredPosition = new Vector2(72f, -58f);
-        br.sizeDelta = new Vector2(56f, 17f);
+        br.At(72f, 58f, 56f, 17f);
         c.BadgeLabel = UIFactory.Text(c.Badge.transform, "L", "", 11f, UIFactory.Gold, TextAlignmentOptions.Center, FontStyles.Bold);
         UIFactory.Stretch(c.BadgeLabel.rectTransform);
         c.BadgeLabel.verticalAlignment = VerticalAlignmentOptions.Middle;
@@ -118,10 +110,7 @@ public class ShopPanel : MonoBehaviour {
         c.BuyLabel = c.Buy.GetComponentInChildren<TextMeshProUGUI>();
         c.Price = UIFactory.Text(rt, "Price", "", 11.5f, UIFactory.TextFaint, TextAlignmentOptions.Right);
         RectTransform pr = c.Price.rectTransform;
-        pr.anchorMin = pr.anchorMax = new Vector2(1f, 1f);
-        pr.pivot = new Vector2(1f, 1f);
-        pr.anchoredPosition = new Vector2(-UIFactory.S3, -36f);
-        pr.sizeDelta = new Vector2(60f, 18f);
+        pr.RightAt(UIFactory.S3, 36f, 60f, 18f);
         c.Price.verticalAlignment = VerticalAlignmentOptions.Middle;
         int idx = index;
         c.Buy.onClick.AddListener(() => {
@@ -263,8 +252,7 @@ public class ShopPanel : MonoBehaviour {
     private void ApplyInteractable() {
         for (int i = 0; i < cards.Count; i++) {
             Card c = cards[i];
-            bool onSale = c.Data != null && !c.IsSold;
-            bool affordable = onSale && gold >= (c.Data != null ? c.Data.price : int.MaxValue);
+            bool onSale = c.Data != null && !c.IsSold, affordable = onSale && gold >= (c.Data != null ? c.Data.price : int.MaxValue);
             c.Buy.interactable = onSale && !locked && affordable;
             if (!onSale) {
                 c.BuyLabel.text = Loc.T(Loc.L.Sold);

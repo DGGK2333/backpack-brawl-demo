@@ -9,16 +9,13 @@ public class BackpackGridView : MonoBehaviour {
     public event Action Changed;
     public event Action<string> Message;
     public event Action<Item, bool> HoverChanged;
-    private static readonly Color CellColor = UIFactory.L(1f, 1f, 1f, 0.055f);
-    private static readonly Color CellAltColor = UIFactory.L(1f, 1f, 1f, 0.075f);
-    private static readonly Color Valid = UIFactory.A(UIFactory.Green, 0.32f);
-    private static readonly Color Invalid = UIFactory.A(UIFactory.Red, 0.28f);
+    private static readonly Color CellColor = UIFactory.L(1f, 1f, 1f, 0.055f), CellAltColor = UIFactory.L(1f, 1f, 1f, 0.075f);
+    private static readonly Color Valid = UIFactory.A(UIFactory.Green, 0.32f), Invalid = UIFactory.A(UIFactory.Red, 0.28f);
     private static readonly Color MergeTint = UIFactory.A(UIFactory.Gold, 0.36f);
     private InventoryGrid model;
     private int gridSize = 7;
     private float cellSize = 60f;
-    private bool interactive = true;
-    private bool preview;
+    private bool interactive = true, preview;
     private RectTransform root, tileRoot, highlightRoot, dragLayer, sellZone;
     private readonly List<ItemTile> tiles = new List<ItemTile>();
     private readonly Dictionary<Item, ItemTile> tileMap = new Dictionary<Item, ItemTile>();
@@ -29,10 +26,7 @@ public class BackpackGridView : MonoBehaviour {
     private Item dragItem;
     private bool dragRotated;
     private Vector2 grabOffset;
-    private bool draggingActive;
-    private bool overSell;
-    private bool lastInside;
-    private bool lastValid;
+    private bool draggingActive, overSell, lastInside, lastValid;
     private int lastX = int.MinValue, lastY = int.MinValue;
     private Item mergeTarget;
     private bool sellZoneLit;
@@ -143,10 +137,8 @@ public class BackpackGridView : MonoBehaviour {
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screenPos, null, out Vector2 local)) return false;
         // 局部坐标原点在 pivot（中心）；先折算成「左上角为原点」的像素，再取整，
         // 否则指针指哪都偏半格，只有中间一小片能放下。
-        float px = local.x + root.rect.width * 0.5f;
-        float py = -local.y + root.rect.height * 0.5f;
-        int gx = Mathf.FloorToInt(px / cellSize);
-        int gyTop = Mathf.FloorToInt(py / cellSize);
+        float px = local.x + root.rect.width * 0.5f, py = -local.y + root.rect.height * 0.5f;
+        int gx = Mathf.FloorToInt(px / cellSize), gyTop = Mathf.FloorToInt(py / cellSize);
         // 抓到的是物品中段时，让物品左上角仍然落在指针格，避免整体偏出边界
         gx = Mathf.Clamp(gx, 0, Mathf.Max(0, gridSize - 1));
         gyTop = Mathf.Clamp(gyTop, 0, Mathf.Max(0, gridSize - 1));
@@ -164,8 +156,7 @@ public class BackpackGridView : MonoBehaviour {
         if (model == null || item == null) return false;
         overSell = IsOverSellZone(screenPos);
         SetSellZoneActive(overSell);
-        int w = rotated ? item.data.gridHeight : item.data.gridWidth;
-        int h = rotated ? item.data.gridWidth : item.data.gridHeight;
+        int w = rotated ? item.data.gridHeight : item.data.gridWidth, h = rotated ? item.data.gridWidth : item.data.gridHeight;
         int gx, gy;
         if (!TryGetCellAt(screenPos, w, h, out gx, out gy)) return false;
         lastInside = true;

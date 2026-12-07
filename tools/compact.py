@@ -123,6 +123,50 @@ def is_trailing_comment(masked):
     return GLOBAL[int(t.group(1))].startswith('//')
 
 
+FIELD = re.compile(
+    r'^(\s*)((?:public|private|protected|internal)\s+)?((?:(?:static|readonly|const)\s+)*)'
+    r'(float|int|bool|double|string|Color|Vector2|Vector3|ItemRarity|ItemType|DamageRider|Lang|GameLanguage)\s+'
+    r'(\w+)(\s*=(?![=>])\s*(.+))?;$')
+
+
+def merge_fields(masked):
+    """同修饰符、同类型、连续声明的字段合成一行：float a = 1f, b = 2f;"""
+    out = []
+    i = 0
+    while i < len(masked):
+        m = FIELD.match(masked[i])
+        if not m:
+            out.append(masked[i])
+            i += 1
+            continue
+        indent = m.group(1)
+        prefix = (m.group(2) or '') + (m.group(3) or '')
+        type_ = m.group(4)
+        pieces = [m.group(5) + (m.group(6) or '')]
+        j = i + 1
+        while j < len(masked):
+            n = FIELD.match(masked[j])
+            if not n:
+                break
+            if n.group(1) != indent:
+                break
+            if ((n.group(2) or '') + (n.group(3) or '')) != prefix or n.group(4) != type_:
+                break
+            cand = n.group(5) + (n.group(6) or '')
+            joined = indent + prefix + type_ + ' ' + ', '.join(pieces + [cand]) + ';'
+            if len(unmask(joined)) > MAXLEN:
+                break
+            pieces.append(cand)
+            j += 1
+        if len(pieces) > 1:
+            out.append(indent + prefix + type_ + ' ' + ', '.join(pieces) + ';')
+            i = j
+        else:
+            out.append(masked[i])
+            i += 1
+    return out
+
+
 def process(src):
     del GLOBAL[:]
     lines = [l.rstrip() for l in src.split('\n') if l.strip()]
@@ -157,6 +201,9 @@ def process(src):
     lines = out
 
     masked = [mask_line(l) for l in lines]
+
+    # 1b. 连续同类型字段合并声明
+    masked = merge_fields(masked)
 
     # 2. 单独的 { 并到上一行
     keep = []

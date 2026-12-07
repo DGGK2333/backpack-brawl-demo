@@ -10,15 +10,9 @@ public class PrepScreen : MonoBehaviour {
     public event Action<Item, bool> PlayerHover;
     public event Action<Item, bool> EnemyHover;
     public event Action<ItemData, bool> ShopHover;
-    private const float Margin = UIFactory.S4;
-    private const float Gap = UIFactory.S3;
-    private const float SideW = 548f;
-    private const float Top = 84f;
-    private const float Bottom = UIFactory.S4;
-    public const float PlayerCell = 58f;
-    public const float EnemyCell = 30f;
-    private const int GridSize = 7;
-    private const int MaxLogLines = 8;
+    private const float Margin = UIFactory.S4, Gap = UIFactory.S3, SideW = 548f, Top = 84f, Bottom = UIFactory.S4;
+    public const float PlayerCell = 58f, EnemyCell = 30f;
+    private const int GridSize = 7, MaxLogLines = 8;
     private RectTransform root, dragLayer, sellZone;
     private BackpackGridView playerGrid, enemyGrid;
     private ShopPanel shop;
@@ -142,10 +136,7 @@ public class PrepScreen : MonoBehaviour {
     // ------------------------------------------------------------ 中列
     private void BuildCenter() {
         RectTransform center = UIFactory.Node("Center", root);
-        center.anchorMin = new Vector2(0f, 0f);
-        center.anchorMax = new Vector2(1f, 1f);
-        center.offsetMin = new Vector2(Margin + SideW + Gap, Bottom);
-        center.offsetMax = new Vector2(-(Margin + SideW + Gap), -Top);
+        center.FillIn(Margin + SideW + Gap, Top, (Margin + SideW + Gap), Bottom);
         Image foe = UIFactory.Panel(center, "EnemyPanel", UIFactory.PanelBg);
         foe.raycastTarget = true;
         RectTransform ft = foe.rectTransform;
@@ -165,11 +156,7 @@ public class PrepScreen : MonoBehaviour {
         UIFactory.SectionTitle(ft, "ThreatCaption", Loc.T(Loc.L.EnemyThreat), 44f);
         threatLabel = UIFactory.Paragraph(ft, "Threat", "", 11.5f, UIFactory.TextSoft);
         RectTransform tr = threatLabel.rectTransform;
-        tr.anchorMin = new Vector2(0f, 1f);
-        tr.anchorMax = new Vector2(1f, 1f);
-        tr.pivot = new Vector2(0.5f, 1f);
-        tr.offsetMin = new Vector2(UIFactory.S5, -78f);
-        tr.offsetMax = new Vector2(-UIFactory.S5, -58f);
+        tr.TopStretch(UIFactory.S5, UIFactory.S5, 58f, 136f);
         threatLabel.overflowMode = TextOverflowModes.Ellipsis;
         RectTransform foeRegion = UIFactory.Node("GridRegion", ft);
         UIFactory.FillRegion(foeRegion, UIFactory.S1, 84f, UIFactory.S1, UIFactory.S1);
@@ -303,8 +290,7 @@ public class PrepScreen : MonoBehaviour {
         int used = c.GetEquipmentGrid().GetUsedSlots();
         playerTag.text = Loc.T(Loc.L.SlotsUsed, used, c.GetEquipmentGrid().TotalSlots);
         playerPower.text = Loc.T(Loc.L.Power, Mathf.RoundToInt(c.GetPower()));
-        float max = Mathf.Max(1f, s.GetFinalMaxHealth());
-        float pct = Mathf.Clamp01(s.currentHealth / max);
+        float max = Mathf.Max(1f, s.GetFinalMaxHealth()), pct = Mathf.Clamp01(s.currentHealth / max);
         playerHpFill.fillAmount = pct;
         playerHpFill.color = pct > 0.55f ? UIFactory.Green : pct > 0.28f ? UIFactory.Gold : UIFactory.Red;
         playerHpLabel.text = Mathf.RoundToInt(s.currentHealth) + " / " + Mathf.RoundToInt(max);

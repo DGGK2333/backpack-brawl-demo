@@ -7,12 +7,9 @@ using UnityEngine;
 using UnityEngine.TextCore.LowLevel;
 // 构建项目用的中文字体资产（TMP）。 随包字体是 Noto Sans SC（SIL OFL 1.1，可随商业二进制分发，见 NOTICE.md）。 图集 2048²、动态补充，并在构建期把 Loc 里出现过的字全部预烘，运行期不会再缺字形。
 public static class DemoFontBuilder {
-    private const string FontDir = "Assets/Resources/Fonts";
-    private const string SourceFontAssetPath = "Assets/Fonts/GameFontSource.ttf";
+    private const string FontDir = "Assets/Resources/Fonts", SourceFontAssetPath = "Assets/Fonts/GameFontSource.ttf";
     private const string OutputAssetPath = FontDir + "/GameFont SDF.asset";
-    private const int AtlasSize = 2048;
-    private const int SamplingPointSize = 64;
-    private const int Padding = 5;
+    private const int AtlasSize = 2048, SamplingPointSize = 64, Padding = 5;
     [MenuItem("BackpackDemo/1. Build Font Asset")]
     public static void BuildFontAsset() {
         EnsureFolder("Assets/Fonts");
@@ -74,8 +71,7 @@ public static class DemoFontBuilder {
         int missingCount = 0;
         const int chunk = 400;
         for (int i = 0; i < chars.Count; i += chunk) {
-            string part = new string(chars.GetRange(i, Mathf.Min(chunk, chars.Count - i)).ToArray());
-            string missing = null;
+            string part = new string(chars.GetRange(i, Mathf.Min(chunk, chars.Count - i)).ToArray()), missing = null;
             if (!fontAsset.TryAddCharacters(part, out missing) && !string.IsNullOrEmpty(missing)) missingCount += missing.Length;
         }
         return missingCount;

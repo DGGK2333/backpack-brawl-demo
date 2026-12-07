@@ -72,17 +72,14 @@ public static class SteamStoreAssets {
         }
         Texture2D outTex = new Texture2D(spec.W, spec.H, TextureFormat.RGBA32, false);
         Color accent = new Color(0.96f, 0.73f, 0.18f);
-        float aspectSrc = src.width / (float)src.height;
-        float aspectDst = spec.W / (float)spec.H;
+        float aspectSrc = src.width / (float)src.height, aspectDst = spec.W / (float)spec.H;
         for (int y = 0; y < spec.H; y++) {
             for (int x = 0; x < spec.W; x++) {
-                float u = (x + 0.5f) / spec.W;
-                float v = (y + 0.5f) / spec.H;
+                float u = (x + 0.5f) / spec.W, v = (y + 0.5f) / spec.H;
                 // 保持比例地「铺满」：多出来的一边裁掉
                 if (aspectSrc > aspectDst) u = 0.5f + (u - 0.5f) * (aspectDst / aspectSrc); else v = 0.5f + (v - 0.5f) * (aspectSrc / aspectDst);
                 Color c = src.GetPixelBilinear(Mathf.Clamp01(u), Mathf.Clamp01(v));
-                float dx = u - 0.5f, dy = v - 0.5f;
-                float d = Mathf.Sqrt(dx * dx + dy * dy) * 1.42f;
+                float dx = u - 0.5f, dy = v - 0.5f, d = Mathf.Sqrt(dx * dx + dy * dy) * 1.42f;
                 c *= Mathf.Lerp(1f, 0.35f, Mathf.Clamp01(d) * spec.Vignette);
                 if (x < 2 || y < 2 || x >= spec.W - 2 || y >= spec.H - 2)
                     c = Color.Lerp(c, accent, 0.55f);

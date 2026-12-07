@@ -5,19 +5,13 @@ using UnityEngine;
 // 存档里的一件背包物品（只存 ID 与摆放信息，属性从数据库还原）。
 [Serializable]
 public class SavedItem {
-    public int id;
-    public int x;
-    public int y;
-    public int stack = 1;
+    public int id, x, y, stack = 1;
     public bool rotated;
 }
 // 一局的存档快照。
 [Serializable]
 public class SavedRun {
-    public int version = 1;
-    public int round = 1;
-    public int gold = 15;
-    public int speed = 1;
+    public int version = 1, round = 1, gold = 15, speed = 1;
     // 本局累计高光（最高连击 / 最强一击 / 击败数）。旧存档没有这三个字段，读出来是 0。
     public int runCombo;
     public float runBestHit;
@@ -54,8 +48,7 @@ public static class RunSave {
     }
     public static bool Save(SavedRun data) {
         if (data == null) return false;
-        string target = Path;
-        string temp = target + TempSuffix;
+        string target = Path, temp = target + TempSuffix;
         try {
             string json = JsonUtility.ToJson(data);
             File.WriteAllText(temp, json);

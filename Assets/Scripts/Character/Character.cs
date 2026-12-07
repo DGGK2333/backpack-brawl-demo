@@ -3,40 +3,18 @@ using System.Collections.Generic;
 using UnityEngine;
 // 一次受击的完整结算：格挡 → 防御减伤 → 战前护盾 → 生命。
 public struct HitResult {
-    public float healthDamage;
-    public float blocked;
-    public float absorbed;
-    public bool dodged;
-    public bool crit;
+    public float healthDamage, blocked, absorbed;
+    public bool dodged, crit;
     public float Total => healthDamage + blocked + absorbed;
     public bool Landed => !dodged && Total > 0.01f;
 }
 // 角色基础属性 + 装备加成。
 [System.Serializable]
 public class CharacterStats {
-    public float maxHealth = 100f;
-    public float currentHealth = 100f;
-    public float attack = 10f;
-    public float defense = 5f;
-    public float attackSpeed = 1f;
-    public float critChance = 0.10f;
-    public float critDamage = 1.50f;
-    public float dodgeChance = 0.05f;
-    public float stamina = 100f;
-    public int attackBonus;
-    public int defenseBonus;
-    public int healthBonus;
-    public int healOnBattleStart;
-    public float attackSpeedBonus;
-    public float critChanceBonus;
-    public float critDamageBonus;
-    public float dodgeChanceBonus;
-    public float staminaBonus;
-    public float block;
-    public float thorns;
-    public float regen;
-    public float lifesteal;
-    public float shield;
+    public float maxHealth = 100f, currentHealth = 100f, attack = 10f, defense = 5f, attackSpeed = 1f, critChance = 0.10f, critDamage = 1.50f;
+    public float dodgeChance = 0.05f, stamina = 100f;
+    public int attackBonus, defenseBonus, healthBonus, healOnBattleStart;
+    public float attackSpeedBonus, critChanceBonus, critDamageBonus, dodgeChanceBonus, staminaBonus, block, thorns, regen, lifesteal, shield;
     public const float MaxAttackSpeed = 3.5f;
     // 防御等于它时减伤正好 50%，不会出现「1 点伤害无敌墙」。
     public const float DefenseK = 20f;
@@ -198,8 +176,7 @@ public class Character : MonoBehaviour {
         r.crit = crit;
         float remaining = rawDamage;
         if (stats.block > 0.01f) {
-            float usable = stats.block * Mathf.Clamp01(1f - blockPierce);
-            float taken = Mathf.Min(usable, remaining);
+            float usable = stats.block * Mathf.Clamp01(1f - blockPierce), taken = Mathf.Min(usable, remaining);
             stats.block -= taken;
             remaining -= taken;
             r.blocked = taken;

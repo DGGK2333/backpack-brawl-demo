@@ -68,44 +68,25 @@ public class BattleScreen : MonoBehaviour {
         TextMeshProUGUI hpLabel;
         Image hp = UIFactory.Bar(t, "Hp", accent, UIFactory.S5, 44f, 400f - UIFactory.S6 - UIFactory.S4, 26f, out hpLabel);
         RectTransform hr = hp.transform.parent.GetComponent<RectTransform>();
-        hr.anchorMin = new Vector2(0f, 1f);
-        hr.anchorMax = new Vector2(1f, 1f);
-        hr.pivot = new Vector2(0.5f, 1f);
-        hr.offsetMin = new Vector2(UIFactory.S5, -72f);
-        hr.offsetMax = new Vector2(-UIFactory.S4, -44f);
+        hr.TopStretch(UIFactory.S5, UIFactory.S4, 44f, 116f);
         hpLabel.fontSize = 13f;
         TextMeshProUGUI stamLabel;
         Image stam = UIFactory.Bar(t, "Stamina", UIFactory.Blue, UIFactory.S5, 80f, 400f - UIFactory.S6 - UIFactory.S4, 12f, out stamLabel);
         RectTransform sr = stam.transform.parent.GetComponent<RectTransform>();
-        sr.anchorMin = new Vector2(0f, 1f);
-        sr.anchorMax = new Vector2(1f, 1f);
-        sr.pivot = new Vector2(0.5f, 1f);
-        sr.offsetMin = new Vector2(UIFactory.S5, -88f);
-        sr.offsetMax = new Vector2(-UIFactory.S4, -78f);
+        sr.TopStretch(UIFactory.S5, UIFactory.S4, 78f, 166f);
         stamLabel.text = "";
         TextMeshProUGUI stats = UIFactory.Text(t, "Stats", "", 11f, UIFactory.TextFaint, TextAlignmentOptions.Left);
         RectTransform st = stats.rectTransform;
-        st.anchorMin = new Vector2(0f, 1f);
-        st.anchorMax = new Vector2(1f, 1f);
-        st.pivot = new Vector2(0.5f, 1f);
-        st.offsetMin = new Vector2(UIFactory.S5, -108f);
-        st.offsetMax = new Vector2(-UIFactory.S4, -90f);
+        st.TopStretch(UIFactory.S5, UIFactory.S4, 90f, 198f);
         TextMeshProUGUI status = UIFactory.Text(t, "Status", "", 11f, UIFactory.TextSoft, TextAlignmentOptions.Left);
         RectTransform str = status.rectTransform;
-        str.anchorMin = new Vector2(0f, 1f);
-        str.anchorMax = new Vector2(1f, 1f);
-        str.pivot = new Vector2(0.5f, 1f);
-        str.offsetMin = new Vector2(UIFactory.S5, -128f);
-        str.offsetMax = new Vector2(-UIFactory.S4, -110f);
+        str.TopStretch(UIFactory.S5, UIFactory.S4, 110f, 238f);
         UIFactory.Divider(t, "Divider", 134f, UIFactory.S4);
         UIFactory.SectionTitle(t, "RackCaption", Loc.T(Loc.L.Speed), 142f);
         List<WeaponCard> cards = isPlayer ? playerCards : enemyCards;
         RectTransform rack = UIFactory.Node("Rack", t);
         RectTransform rackRt = rack;
-        rackRt.anchorMin = new Vector2(0f, 0f);
-        rackRt.anchorMax = new Vector2(1f, 1f);
-        rackRt.offsetMin = new Vector2(UIFactory.S5, UIFactory.S4);
-        rackRt.offsetMax = new Vector2(-UIFactory.S4, -166f);
+        rackRt.FillIn(UIFactory.S5, 166f, UIFactory.S4, UIFactory.S4);
         if (isPlayer) playerRack = rack; else enemyRack = rack;
         for (int i = 0; i < 8; i++) {
             WeaponCard card = BuildCard(rack, i);
@@ -162,24 +143,13 @@ public class BattleScreen : MonoBehaviour {
     }
     private void BuildCenter() {
         RectTransform center = UIFactory.Node("Center", root);
-        center.anchorMin = new Vector2(0f, 0f);
-        center.anchorMax = new Vector2(1f, 1f);
-        center.offsetMin = new Vector2(UIFactory.S4 + 400f + UIFactory.S3, UIFactory.S4 + 44f);
-        center.offsetMax = new Vector2(-(UIFactory.S4 + 400f + UIFactory.S3), -84f);
+        center.FillIn(UIFactory.S4 + 400f + UIFactory.S3, 84f, (UIFactory.S4 + 400f + UIFactory.S3), UIFactory.S4 + 44f);
         centerTitle = UIFactory.Text(center, "VS", "VS", 32f, UIFactory.Gold, TextAlignmentOptions.Center, FontStyles.Bold);
         RectTransform ct = centerTitle.rectTransform;
-        ct.anchorMin = new Vector2(0f, 1f);
-        ct.anchorMax = new Vector2(1f, 1f);
-        ct.pivot = new Vector2(0.5f, 1f);
-        ct.offsetMin = new Vector2(0f, -56f);
-        ct.offsetMax = new Vector2(0f, -8f);
+        ct.TopStretch(0f, 0f, 8f, 64f);
         centerSub = UIFactory.Text(center, "Sub", "", 12f, UIFactory.TextMuted, TextAlignmentOptions.Center);
         RectTransform cs = centerSub.rectTransform;
-        cs.anchorMin = new Vector2(0f, 1f);
-        cs.anchorMax = new Vector2(1f, 1f);
-        cs.pivot = new Vector2(0.5f, 1f);
-        cs.offsetMin = new Vector2(0f, -80f);
-        cs.offsetMax = new Vector2(0f, -58f);
+        cs.TopStretch(0f, 0f, 58f, 138f);
         Image logPanel = UIFactory.Panel(center, "LogPanel", UIFactory.PanelDeep);
         RectTransform lr = logPanel.rectTransform;
         lr.anchorMin = Vector2.zero;
@@ -290,8 +260,7 @@ public class BattleScreen : MonoBehaviour {
         TextMeshProUGUI statsLine, BattleUnit unit, Color tint) {
         CharacterStats s = unit.Stats;
         if (s == null) return;
-        float max = Mathf.Max(1f, s.GetFinalMaxHealth());
-        float pct = Mathf.Clamp01(s.currentHealth / max);
+        float max = Mathf.Max(1f, s.GetFinalMaxHealth()), pct = Mathf.Clamp01(s.currentHealth / max);
         if (hpFill != null) {
             hpFill.fillAmount = pct;
             hpFill.color = pct > 0.55f ? tint : pct > 0.28f ? UIFactory.Gold : UIFactory.Red;

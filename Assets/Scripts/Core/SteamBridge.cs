@@ -4,12 +4,8 @@ using System.Reflection;
 using UnityEngine;
 // 成就 ID。必须与 Steamworks 后台的 API Name 一字不差，否则客户端静默丢弃。
 public static class Achievements {
-    public const string FirstWin = "ACH_FIRST_WIN";
-    public const string ClearRun = "ACH_CLEAR_RUN";
-    public const string PerfectBackpack = "ACH_PERFECT_BACKPACK";
-    public const string LegendaryFound = "ACH_LEGENDARY_FOUND";
-    public const string Combo20 = "ACH_COMBO_20";
-    public const string AllCodex = "ACH_ALL_CODEX";
+    public const string FirstWin = "ACH_FIRST_WIN", ClearRun = "ACH_CLEAR_RUN", PerfectBackpack = "ACH_PERFECT_BACKPACK";
+    public const string LegendaryFound = "ACH_LEGENDARY_FOUND", Combo20 = "ACH_COMBO_20", AllCodex = "ACH_ALL_CODEX";
     public static readonly string[] All = {
         FirstWin, ClearRun, PerfectBackpack, LegendaryFound, Combo20, AllCodex
     };
@@ -17,8 +13,7 @@ public static class Achievements {
 // 平台桥：用反射探测 Steamworks.NET，装上就上报成就与统计，没装就全部安全 no-op。 因此工程不依赖 Steamworks 程序集也能编译/运行——把 steam_api64.dll 放到 exe 同目录、 steam_appid.txt 写真实 AppID 即自动启用。
 public static class SteamBridge {
     private static readonly object Gate = new object();
-    private static bool resolved;
-    private static bool ready;
+    private static bool resolved, ready;
     private static MethodInfo unlock, setStatInt, store, runCallbacks, shutdown, getStatFloat;
     public static bool Available { get { Ensure(); return ready; } }
     public static bool Detected => Assembly() != null;

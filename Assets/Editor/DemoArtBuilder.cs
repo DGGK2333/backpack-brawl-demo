@@ -4,11 +4,8 @@ using UnityEditor;
 using UnityEngine;
 // 程序化生成 demo 用到的全部美术资源（物品图标、UI 九宫格、背景）。 不依赖任何外部图片，保证离线可复现。
 public static class DemoArtBuilder {
-    private const int IconSize = 128;
-    private const int UiSize = 96;
-    private const string ArtRoot = "Assets/Resources/Art";
-    private const string ItemDir = ArtRoot + "/Items";
-    private const string UiDir = ArtRoot + "/UI";
+    private const int IconSize = 128, UiSize = 96;
+    private const string ArtRoot = "Assets/Resources/Art", ItemDir = ArtRoot + "/Items", UiDir = ArtRoot + "/UI";
     [MenuItem("BackpackDemo/2. Build Art")]
     public static void BuildArt() {
         EnsureFolder("Assets/Resources");
@@ -31,8 +28,7 @@ public static class DemoArtBuilder {
         return new Shape { Sdf = sdf, Col = c };
     }
     private static float Capsule(Vector2 p, Vector2 a, Vector2 b, float r) {
-        Vector2 pa = p - a;
-        Vector2 ba = b - a;
+        Vector2 pa = p - a, ba = b - a;
         float h = Mathf.Clamp01(Vector2.Dot(pa, ba) / Vector2.Dot(ba, ba));
         return (pa - ba * h).magnitude - r;
     }
@@ -51,17 +47,12 @@ public static class DemoArtBuilder {
         // 凸多边形 SDF：自动判定绕序，保证法线朝外
         float area = 0f;
         for (int i = 0; i < pts.Length; i++) {
-            Vector2 a = pts[i];
-            Vector2 b = pts[(i + 1) % pts.Length];
+            Vector2 a = pts[i], b = pts[(i + 1) % pts.Length];
             area += a.x * b.y - b.x * a.y;
         }
-        float sign = area >= 0f ? 1f : -1f;
-        float d = -1e9f;
+        float sign = area >= 0f ? 1f : -1f, d = -1e9f;
         for (int i = 0; i < pts.Length; i++) {
-            Vector2 a = pts[i];
-            Vector2 b = pts[(i + 1) % pts.Length];
-            Vector2 e = b - a;
-            Vector2 n = new Vector2(e.y * sign, -e.x * sign).normalized;
+            Vector2 a = pts[i], b = pts[(i + 1) % pts.Length], e = b - a, n = new Vector2(e.y * sign, -e.x * sign).normalized;
             d = Mathf.Max(d, Vector2.Dot(p - a, n));
         }
         return d - radius;
@@ -199,8 +190,7 @@ public static class DemoArtBuilder {
     private static Vector2[] StarPoints(int spikes, float rOuter, float rInner) {
         float[] xy = new float[spikes * 4];
         for (int i = 0; i < spikes * 2; i++) {
-            float r = (i % 2 == 0) ? rOuter : rInner;
-            float a = Mathf.PI * 0.5f + i * Mathf.PI / spikes;
+            float r = (i % 2 == 0) ? rOuter : rInner, a = Mathf.PI * 0.5f + i * Mathf.PI / spikes;
             xy[i * 2] = 0.5f + Mathf.Cos(a) * r;
             xy[i * 2 + 1] = 0.5f + Mathf.Sin(a) * r;
         }
@@ -300,19 +290,13 @@ public static class DemoArtBuilder {
     private static void BuildBackground() {
         const int size = 512;
         Color[] px = new Color[size * size];
-        Color top = Hex("#141B33");
-        Color bottom = Hex("#070A14");
-        Color glow = Hex("#1E2B52");
+        Color top = Hex("#141B33"), bottom = Hex("#070A14"), glow = Hex("#1E2B52");
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
-                float u = (float)x / (size - 1);
-                float v = (float)y / (size - 1);
+                float u = (float)x / (size - 1), v = (float)y / (size - 1);
                 Color c = Color.Lerp(bottom, top, Mathf.Pow(v, 0.8f));
                 // 中央柔光
-                float dx = (u - 0.5f) * 1.6f;
-                float dy = (v - 0.55f) * 1.6f;
-                float r = Mathf.Sqrt(dx * dx + dy * dy);
-                float g = Mathf.Clamp01(1f - r) * 0.55f;
+                float dx = (u - 0.5f) * 1.6f, dy = (v - 0.55f) * 1.6f, r = Mathf.Sqrt(dx * dx + dy * dy), g = Mathf.Clamp01(1f - r) * 0.55f;
                 c = Color.Lerp(c, glow, g);
                 // 暗角
                 float vign = Mathf.Clamp01(Mathf.Max(Mathf.Abs(u - 0.5f), Mathf.Abs(v - 0.5f)) * 1.35f);
@@ -399,8 +383,7 @@ public static class DemoArtBuilder {
         return s;
     }
     private static List<Shape> MagicSword() {
-        Color blade = Hex("#CDA6FF");
-        Color glow = Hex("#8A4BFF");
+        Color blade = Hex("#CDA6FF"), glow = Hex("#8A4BFF");
         List<Shape> s = new List<Shape>();
         s.Add(Shp(p => Capsule(p, new Vector2(0.5f, 0.44f), new Vector2(0.5f, 0.62f), 0.34f), A(glow, 0.22f)));
         s.Add(Shp(p => Capsule(p, new Vector2(0.5f, 0.24f), new Vector2(0.5f, 0.80f), 0.055f), blade));
@@ -484,8 +467,7 @@ public static class DemoArtBuilder {
         return s;
     }
     private static List<Shape> DragonArmor() {
-        Color body = Hex("#B23A2E");
-        Color scale = Hex("#E8774A");
+        Color body = Hex("#B23A2E"), scale = Hex("#E8774A");
         List<Shape> s = new List<Shape>();
         s.Add(Shp(p => Box(p, new Vector2(0.5f, 0.5f), new Vector2(0.3f, 0.34f), 0.2f), A(Hex("#FF7A3D"), 0.18f)));
         s.Add(Shp(p => Box(p, new Vector2(0.5f, 0.46f), new Vector2(0.19f, 0.24f), 0.09f), body));
@@ -493,8 +475,7 @@ public static class DemoArtBuilder {
         s.Add(Shp(p => Circle(p, new Vector2(0.73f, 0.66f), 0.105f), body));
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) {
-                float x = 0.38f + col * 0.12f;
-                float y = 0.30f + row * 0.14f;
+                float x = 0.38f + col * 0.12f, y = 0.30f + row * 0.14f;
                 s.Add(Shp(p => Circle(p, new Vector2(x, y), 0.045f), A(scale, 0.85f)));
                 s.Add(Shp(p => Ring(p, new Vector2(x, y), 0.045f, 0.008f), A(Hex("#5E1712"), 0.8f)));
             }
@@ -525,8 +506,7 @@ public static class DemoArtBuilder {
         return s;
     }
     private static List<Shape> Spear() {
-        Color shaft = Hex("#8B6239");
-        Color head = Hex("#CFE0F5");
+        Color shaft = Hex("#8B6239"), head = Hex("#CFE0F5");
         List<Shape> s = new List<Shape>();
         s.Add(Shp(p => Capsule(p, new Vector2(0.5f, 0.46f), new Vector2(0.5f, 0.62f), 0.22f), A(head, 0.14f)));
         s.Add(Shp(p => Capsule(p, new Vector2(0.5f, 0.10f), new Vector2(0.5f, 0.74f), 0.030f), shaft));
@@ -549,8 +529,7 @@ public static class DemoArtBuilder {
         return s;
     }
     private static List<Shape> Robe() {
-        Color body = Hex("#6D5BD0");
-        Color trim = Hex("#BDB0FF");
+        Color body = Hex("#6D5BD0"), trim = Hex("#BDB0FF");
         List<Shape> s = new List<Shape>();
         s.Add(Shp(p => Box(p, new Vector2(0.5f, 0.48f), new Vector2(0.32f, 0.34f), 0.24f), A(Hex("#8C7BFF"), 0.16f)));
         s.Add(Shp(p => Poly(p, V(0.5f, 0.90f, 0.72f, 0.80f, 0.80f, 0.16f, 0.20f, 0.16f, 0.28f, 0.80f), 0.05f), body));
@@ -619,8 +598,7 @@ public static class DemoArtBuilder {
     // ---------------------------------------------------------------- folders
     private static void EnsureFolder(string path) {
         if (AssetDatabase.IsValidFolder(path)) return;
-        string parent = Path.GetDirectoryName(path).Replace('\\', '/');
-        string leaf = Path.GetFileName(path);
+        string parent = Path.GetDirectoryName(path).Replace('\\', '/'), leaf = Path.GetFileName(path);
         if (!AssetDatabase.IsValidFolder(parent)) EnsureFolder(parent);
         AssetDatabase.CreateFolder(parent, leaf);
     }

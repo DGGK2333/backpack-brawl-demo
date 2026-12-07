@@ -4,8 +4,7 @@ using UnityEngine.EventSystems;
 public class ShopCardInput : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler, IDragHandler, IEndDragHandler {
     private ShopPanel panel;
     private int index;
-    private bool dragging;
-    private bool rotated;
+    private bool dragging, rotated;
     private DragGhost ghost;
     private Vector2 grabOffset;
     public void Bind(ShopPanel owner, int cardIndex) {

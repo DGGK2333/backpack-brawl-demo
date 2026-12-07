@@ -7,8 +7,7 @@ public class CombatSlot {
     public Item Item;
     public int Order;
     public bool IsWeapon;
-    public float Charge;
-    public float EffectiveCooldown = 1f;
+    public float Charge, EffectiveCooldown = 1f;
     public int FiredCount;
     // 刚出手时置 1，随时间衰减。界面拿它做「抖一下 + 闪光」。
     public float Flash;
@@ -20,20 +19,10 @@ public class CombatSlot {
 }
 // 一方的战斗状态：独立冷却槽、体力、格挡、异常层数。纯数据，可固定步长快进。
 public class BattleUnit {
-    public const float LowStaminaFactor = 0.42f;
-    public const float BlockRechargeSeconds = 3.2f;
+    public const float LowStaminaFactor = 0.42f, BlockRechargeSeconds = 3.2f;
     public Character Owner;
     public readonly List<CombatSlot> Slots = new List<CombatSlot>();
-    public float Stamina;
-    public float MaxStamina;
-    public float StaminaRegen;
-    public float Poison;
-    public float Bleed;
-    public float Burn;
-    public float BurnTimer;
-    public float BlockMax;
-    public float Regen;
-    public float WeaponAttackTotal;
+    public float Stamina, MaxStamina, StaminaRegen, Poison, Bleed, Burn, BurnTimer, BlockMax, Regen, WeaponAttackTotal;
     private float dotAccumulator;
     public bool IsAlive => Owner != null && Owner.IsAlive;
     public CharacterStats Stats => Owner != null ? Owner.Stats : null;
@@ -66,8 +55,7 @@ public class BattleUnit {
         for (int i = 0; i < items.Count; i++) {
             Item item = items[i];
             if (item == null || item.data == null) continue;
-            bool isWeapon = item.data.itemType == ItemType.Weapon;
-            bool isPeriodic = item.data.triggerInterval > 0.01f;
+            bool isWeapon = item.data.itemType == ItemType.Weapon, isPeriodic = item.data.triggerInterval > 0.01f;
             if (!isWeapon && !isPeriodic) continue;
             int ox = 0, oy = 0;
             if (grid != null) grid.TryGetOrigin(item, out ox, out oy);
@@ -187,16 +175,13 @@ public class BattleSim {
     public readonly BattleUnit Player;
     public readonly BattleUnit Enemy;
     public int Rounds;
-    public float DamageDealt;
-    public float DamageTaken;
+    public float DamageDealt, DamageTaken;
     public int MaxCombo;
     public float BestHit;
     public string BestHitBy = "";
     public float Elapsed;
     private int combo;
-    private bool silent;
-    private bool finished;
-    private bool suddenDeathAnnounced;
+    private bool silent, finished, suddenDeathAnnounced;
     private readonly List<CombatLog> logs = new List<CombatLog>(256);
     public bool Finished => finished;
     public CombatResult LastResult { get; private set; }
@@ -409,13 +394,11 @@ public class CombatLog {
 }
 [System.Serializable]
 public class CombatResult {
-    public bool isVictory;
-    public bool isDraw;
+    public bool isVictory, isDraw;
     public Character winner;
     public Character loser;
     public int totalRounds;
-    public float totalDamageDealt;
-    public float totalDamageTaken;
+    public float totalDamageDealt, totalDamageTaken;
     public int maxCombo;
     public float bestHit;
     public string bestHitBy;

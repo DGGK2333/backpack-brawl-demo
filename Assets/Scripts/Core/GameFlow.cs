@@ -8,11 +8,8 @@ public class GameFlow : MonoBehaviour {
     [SerializeField] private Character player;
     [SerializeField] private Character enemy;
     [SerializeField] private CombatManager combat;
-    private int gold = 15;
-    private int round = 1;
-    private bool inBattle;
-    private bool runOver;
-    private bool paused;
+    private int gold = 15, round = 1;
+    private bool inBattle, runOver, paused;
     private int battleSpeed = 1;
     private bool shopFrozen;
     private readonly List<ItemData> offers = new List<ItemData>(4);
@@ -307,8 +304,7 @@ public class GameFlow : MonoBehaviour {
         InventoryGrid grid = enemy.GetEquipmentGrid();
         grid.Clear();
         // 前几回合加单价上限，别让开局就出现战斧级别的装备把玩家一波带走
-        int priceCap = r <= 3 ? 3 + r * 2 : int.MaxValue;
-        int itemCount = Mathf.Clamp(1 + r, 1, 7);
+        int priceCap = r <= 3 ? 3 + r * 2 : int.MaxValue, itemCount = Mathf.Clamp(1 + r, 1, 7);
         for (int i = 0; i < itemCount; i++) {
             ItemData d = null;
             for (int attempt = 0; attempt < 8; attempt++) {

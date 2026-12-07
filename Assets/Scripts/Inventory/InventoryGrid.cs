@@ -16,14 +16,8 @@ public struct SynergyInfo {
 // 矩形网格背包（纯数据模型）：放置校验、移动、旋转、相邻共鸣、一键整理。
 [System.Serializable]
 public class InventoryGrid {
-    public const int WeaponSynergyAttack = 2;
-    public const int ArmorSynergyDefense = 1;
-    public const int ArmorSynergyHealth = 5;
-    public const int ConsumableSynergyHealth = 6;
-    public const float AccessorySynergyCrit = 0.01f;
-    public const float AccessorySynergyDodge = 0.01f;
-    public const float ArmorSynergyBlock = 2.5f;
-    public const float ArmorSynergyThorns = 0.6f;
+    public const int WeaponSynergyAttack = 2, ArmorSynergyDefense = 1, ArmorSynergyHealth = 5, ConsumableSynergyHealth = 6;
+    public const float AccessorySynergyCrit = 0.01f, AccessorySynergyDodge = 0.01f, ArmorSynergyBlock = 2.5f, ArmorSynergyThorns = 0.6f;
     public const float AccessorySynergyRegen = 0.3f;
     private readonly Item[,] cells;
     private readonly List<Item> items = new List<Item>();
@@ -95,8 +89,7 @@ public class InventoryGrid {
     public bool Move(Item item, int toX, int toY, bool rotated) {
         if (item == null) return false;
         int ox, oy;
-        bool had = TryGetOrigin(item, out ox, out oy);
-        bool wasRotated = item.isRotated;
+        bool had = TryGetOrigin(item, out ox, out oy), wasRotated = item.isRotated;
         if (had) ClearCells(item);
         if (Place(item, toX, toY, rotated)) return true;
         if (had) Place(item, ox, oy, wasRotated);
@@ -241,8 +234,7 @@ public class InventoryGrid {
         if (weapon == null || weapon.data == null || weapon.data.itemType != ItemType.Weapon) return 0f;
         int count = Mathf.Max(1, GetWeaponCount());
         if (weaponTotal <= 0.001f) return 1f / count;
-        float average = weaponTotal / count;
-        float weightSum = weaponTotal + GetZeroAttackWeaponCount() * average;
+        float average = weaponTotal / count, weightSum = weaponTotal + GetZeroAttackWeaponCount() * average;
         if (weightSum <= 0.001f) return 1f / count;
         float own = weapon.GetModifiedData().attackBonus;
         return (own > 0.0001f ? own : average) / weightSum;

@@ -26,31 +26,16 @@ public class TitleScreen : MonoBehaviour {
         Image scrim = UIFactory.Solid(root, "Scrim", UIFactory.L(0.02f, 0.03f, 0.05f, 0.72f));
         UIFactory.Stretch(scrim.rectTransform);
         RectTransform column = UIFactory.Node("Column", root);
-        column.anchorMin = column.anchorMax = new Vector2(0.5f, 0.5f);
-        column.pivot = new Vector2(0.5f, 0.5f);
-        column.sizeDelta = new Vector2(420f, 560f);
-        column.anchoredPosition = new Vector2(0f, 10f);
+        column.Mid(420f, 560f, 0f, 10f);
         titleLabel = UIFactory.Text(column, "Title", Loc.T(Loc.L.GameTitle), 52f, UIFactory.Gold, TextAlignmentOptions.Center, FontStyles.Bold);
         RectTransform tr = titleLabel.rectTransform;
-        tr.anchorMin = new Vector2(0f, 1f);
-        tr.anchorMax = new Vector2(1f, 1f);
-        tr.pivot = new Vector2(0.5f, 1f);
-        tr.offsetMin = new Vector2(0f, -78f);
-        tr.offsetMax = new Vector2(0f, -8f);
+        tr.TopStretch(0f, 0f, 8f, 86f);
         UIFactory.AddTextShadow(titleLabel, 0.85f);
         subtitle = UIFactory.Text(column, "Sub", Loc.T(Loc.L.GameSubtitle), 13f, UIFactory.TextSoft, TextAlignmentOptions.Center);
         RectTransform sr = subtitle.rectTransform;
-        sr.anchorMin = new Vector2(0f, 1f);
-        sr.anchorMax = new Vector2(1f, 1f);
-        sr.pivot = new Vector2(0.5f, 1f);
-        sr.offsetMin = new Vector2(0f, -104f);
-        sr.offsetMax = new Vector2(0f, -80f);
+        sr.TopStretch(0f, 0f, 80f, 184f);
         RectTransform buttons = UIFactory.Node("Buttons", column);
-        buttons.anchorMin = new Vector2(0f, 1f);
-        buttons.anchorMax = new Vector2(1f, 1f);
-        buttons.pivot = new Vector2(0.5f, 1f);
-        buttons.offsetMin = new Vector2(0f, -462f);
-        buttons.offsetMax = new Vector2(0f, -128f);
+        buttons.TopStretch(0f, 0f, 128f, 590f);
         continueButton = Make(buttons, 0, Loc.T(Loc.L.MenuContinue), UIFactory.A(UIFactory.Gold, 0.22f),
             UIFactory.Gold, () => { if (ContinueClicked != null) ContinueClicked(); });
         newRunButton = Make(buttons, 1, Loc.T(Loc.L.MenuNewRun), UIFactory.Gold, UIFactory.L(0.07f, 0.08f, 0.13f),
