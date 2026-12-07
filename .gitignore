@@ -9,3 +9,7 @@ UserSettings/
 *.user
 Logs/
 tools/*.ps1
+
+# Python
+__pycache__/
+*.pyc
