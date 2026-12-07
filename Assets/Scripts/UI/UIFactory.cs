@@ -107,11 +107,13 @@ public static class UIFactory {
         return rt;
     }
     public static RectTransform Place(RectTransform rt, float x, float y, float w, float h) {
-        rt.At(x, y, w, h);
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f); rt.pivot = new Vector2(0f, 1f);
+        rt.anchoredPosition = new Vector2(x, -y); rt.sizeDelta = new Vector2(w, h);
         return rt;
     }
     public static RectTransform PlaceRight(RectTransform rt, float x, float y, float w, float h) {
-        rt.RightAt(x, y, w, h);
+        rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f); rt.pivot = new Vector2(1f, 1f);
+        rt.anchoredPosition = new Vector2(-x, -y); rt.sizeDelta = new Vector2(w, h);
         return rt;
     }
     public static RectTransform PlaceCenter(RectTransform rt, float w, float h) {
