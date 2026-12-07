@@ -200,6 +200,17 @@ public static class UIFactory
         return rt;
     }
 
+    /// <summary>居中并按需偏移（模态框的常用摆法）。</summary>
+    public static RectTransform CenterAt(RectTransform rt, float w, float h, float dx = 0f, float dy = 0f)
+    {
+        PlaceCenter(rt, w, h);
+        rt.anchoredPosition = new Vector2(dx, dy);
+        return rt;
+    }
+
+    /// <summary>铺满父级（等价于 FillRegion 的四边全 0）。</summary>
+    public static RectTransform Fill(RectTransform rt) { return FillRegion(rt, 0f, 0f, 0f, 0f); }
+
     /// <summary>水平拉伸并留边距，垂直固定高度（顶部为基准）。</summary>
     public static RectTransform StretchX(RectTransform rt, float left, float right, float top, float h)
     {
@@ -273,21 +284,28 @@ public static class UIFactory
         return img;
     }
 
-    /// <summary>贴一层内描边（不是外描边，不会改变布局尺寸）。</summary>
+    /// <summary>贴一层内描边（不是外描边，不会改变布局尺寸）。幂等：重复调用只改颜色。</summary>
     public static void AddStroke(Graphic target, Color color)
     {
         if (target == null) return;
-        Outline o = target.gameObject.AddComponent<Outline>();
+        Outline o = null;
+        Outline[] all = target.GetComponents<Outline>();
+        if (all.Length > 0) o = all[0];
+        if (o == null) o = target.gameObject.AddComponent<Outline>();
         o.effectColor = color;
         o.effectDistance = new Vector2(1f, -1f);
         o.useGraphicAlpha = true;
     }
 
-    /// <summary>白色 8% 的柔光落影，压出高度差。</summary>
+    /// <summary>柔光落影，压出高度差。幂等：重复调用只改浓度。</summary>
     public static void AddShadow(Graphic target, float alpha = 0.5f)
     {
         if (target == null) return;
-        Shadow s = target.gameObject.AddComponent<Shadow>();
+        Shadow s = null;
+        Shadow[] all = target.GetComponents<Shadow>();
+        for (int i = 0; i < all.Length; i++)
+            if (all[i].GetType() == typeof(Shadow)) { s = all[i]; break; }
+        if (s == null) s = target.gameObject.AddComponent<Shadow>();
         s.effectColor = L(0f, 0f, 0f, alpha);
         s.effectDistance = new Vector2(0f, -3f);
         s.useGraphicAlpha = true;

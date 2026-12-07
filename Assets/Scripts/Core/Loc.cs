@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public enum Lang { Zh = 0, En = 1 }
@@ -110,6 +111,19 @@ public static class Loc
             Debug.LogError("[Loc] 占位符数量不匹配: " + key);
             return T(key);
         }
+    }
+
+    /// <summary>全部文案（两种语言），供字体预烘用。</summary>
+    public static List<string> AllStrings()
+    {
+        if (rows == null) Build();
+        List<string> all = new List<string>(rows.Length * 2);
+        for (int i = 0; i < rows.Length; i++)
+        {
+            all.Add(rows[i][0]);
+            all.Add(rows[i][1]);
+        }
+        return all;
     }
 
     /// <summary>「中文|English」，用竖线分隔，行序与 <see cref="L"/> 严格一致。</summary>

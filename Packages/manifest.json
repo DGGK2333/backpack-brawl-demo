@@ -1,6 +1,5 @@
 {
   "dependencies": {
-    "cn.unity.uos.launcher": "https://cnb.cool/unity/uos/UOSLauncher.git",
     "com.coplaydev.unity-mcp": "file:C:/Users/Administrator/Desktop/unity-mcp-beta/MCPForUnity",
     "com.unity.collab-proxy": "2.12.4",
     "com.unity.feature.development": "1.0.1",
