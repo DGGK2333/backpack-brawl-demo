@@ -380,7 +380,6 @@ public class MainUIManager : MonoBehaviour {
     public void ApplySettings() {
         GameSettings s = GameSettings.Current; GameAudio.Volume = s.masterVolume; GameAudio.SfxVolume = s.sfxVolume; GameMusic.Volume = s.musicVolume;
     }
-    public void SyncVolumeFromAudio() { }
     public void SetMusicMuted(bool muted) { GameMusic.Muted = muted; }
     public void SetVolume(float value) {
         GameAudio.Volume = value; GameSettings.Current.masterVolume = value; GameSettings.Current.Save(); SettingsChanged?.Invoke();
@@ -437,7 +436,6 @@ public class MainUIManager : MonoBehaviour {
     }
     public void ConfigurePlayerGrid(InventoryGrid grid) { if (prep != null) prep.ConfigurePlayerGrid(grid); }
     public void ConfigureEnemyGrid(InventoryGrid grid) { if (prep != null) prep.ConfigureEnemyGrid(grid); }
-    public void RefreshPower() { }
     public void ClearLog() { if (prep != null) prep.ClearLog(); }
     public void AddLog(string line) { if (prep != null) prep.AddLog(line); }
     public void ShowItemTooltip(Item item) {

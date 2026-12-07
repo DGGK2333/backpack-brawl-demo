@@ -194,7 +194,6 @@ public class GameFlow : MonoBehaviour {
             if (d == null) d = ItemFactory.RollRandom(null, Mathf.Max(1, r - 1)); if (d == null) continue;
             Item item = ItemFactory.CreateItemById(d.id); if (item == null) continue; int x, y; bool rotated;
             if (grid.TryFindPlacement(item, out x, out y, out rotated)) grid.Place(item, x, y, rotated);
-            if (d.rarity == ItemRarity.Legendary) SteamBridge.Unlock(Achievements.LegendaryFound);
         }
         enemy.RecalculateStats(); enemy.ResetCharacter();
         if (hud.EnemyGrid != null) {
@@ -291,7 +290,7 @@ public class GameFlow : MonoBehaviour {
         string record = newRecord ? "<color=#F0B429>" + Loc.T(Loc.L.NewRecord) + "</color>" : "";
         string clearTag = cleared ? "<color=#F0B429>" + Loc.T(Loc.L.Cleared) + "</color>　" : "";
         return clearTag + Loc.T(Loc.L.RoundOf, Mathf.Min(round, MaxRounds), MaxRounds) + "　" +
-               Loc.T(Loc.L.BestCombo) + " " + Mathf.Max(RunRecords.BestRound, round) + "　" +
+               Loc.T(Loc.L.BestRound) + " " + Mathf.Max(RunRecords.BestRound, round) + "　" +
                Loc.T(Loc.L.PhaseCleared) + " " + RunRecords.Clears + "　" + record;
     }
     private void OnLogAdded(CombatLog log) { if (log != null) hud.AddLog(log.text); }
@@ -355,7 +354,7 @@ public class GameFlow : MonoBehaviour {
         hud.SetGold(gold); hud.RefreshCharacter(player);
     }
     private string PauseRecordText() {
-        string line = Loc.T(Loc.L.BestCombo) + " " + Mathf.Max(RunRecords.BestRound, 1) + "　" +
+        string line = Loc.T(Loc.L.BestRound) + " " + Mathf.Max(RunRecords.BestRound, 1) + "　" +
                       Loc.T(Loc.L.PhaseCleared) + " " + RunRecords.Clears + "　" + Loc.T(Loc.L.MenuLastRun, RunRecords.Runs);
         if (blessings.Count > 0) line += "\n" + Loc.T(Loc.L.BlessingsGained) + "：" + Blessings.Summarize(blessings);
         return line;
@@ -459,8 +458,12 @@ public class GameFlow : MonoBehaviour {
         gold -= cost; RollOffers(); hud.SetGold(gold); SaveRun(); return true;
     }
     private void CheckBagAchievement() {
-        if (player.GetEquipmentGrid().GetUsagePercentage() >= 0.9f)
-            SteamBridge.Unlock(Achievements.PerfectBackpack);
+        InventoryGrid bag = player.GetEquipmentGrid();
+        if (bag.GetUsagePercentage() >= 0.9f) SteamBridge.Unlock(Achievements.PerfectBackpack);
+        // 传奇成就看玩家自己有没有，不是看对手刷出了什么
+        List<Item> items = bag.GetAllItems();
+        for (int i = 0; i < items.Count; i++)
+            if (items[i].data.rarity == ItemRarity.Legendary) { SteamBridge.Unlock(Achievements.LegendaryFound); break; }
     }
     // ------------------------------------------------------------ 暂停 / 倍速 / 静音
     public void TogglePause() {
@@ -484,6 +487,5 @@ public class GameFlow : MonoBehaviour {
     private void RefreshEverything() {
         hud.RefreshAll(); if (hud.PlayerGrid != null) hud.PlayerGrid.RefreshTiles(); if (hud.EnemyGrid != null) hud.EnemyGrid.RefreshTiles();
         if (hud.Shop != null) hud.Shop.SetAffordable(gold); hud.SetRound(Mathf.Min(round, MaxRounds), MaxRounds); hud.SetGold(gold);
-        hud.RefreshPower();
     }
 }

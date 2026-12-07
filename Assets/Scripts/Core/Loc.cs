@@ -54,7 +54,7 @@ public static class Loc {
         // 存档
         SaveContinueTitle, SaveContinueBody, SaveContinueHint, SaveContinueOk, SaveContinueNew, SaveCorrupt,
         // 退出
-        QuitTitle, QuitBody, You,
+        QuitTitle, QuitBody, You, BestRound,
     }
     private static string[][] rows;
     private static Lang current;
@@ -181,7 +181,7 @@ public static class Loc {
             "选择「新开一局」会覆盖这份存档。|Starting a new run overwrites this save.", "继续|Continue", "新开一局|New run",
             "存档已损坏，已另存为 .bad 并开始新的一局|Save was corrupt — kept as .bad and started fresh",
             // 退出
-            "退出游戏？|Quit game?", "当前进度已保存，下次可以从主菜单继续。|Progress is saved; you can continue from the menu next time.", "你|You",
+            "退出游戏？|Quit game?", "当前进度已保存，下次可以从主菜单继续。|Progress is saved; you can continue from the menu next time.", "你|You", "最高回合|Best round",
         };
         rows = new string[raw.Length][];
         for (int i = 0; i < raw.Length; i++) {
