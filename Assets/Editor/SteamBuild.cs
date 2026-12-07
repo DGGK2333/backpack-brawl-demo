@@ -7,7 +7,6 @@
 // 照样出包。它只负责：设好 PlayerSettings → BuildPipeline 出 exe →
 // 把 steam_appid.txt 一起复制到输出目录 → 生成上传说明。
 // ===========================================================================
-
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,221 +14,152 @@ using System.Text;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
-
-/// <summary>Steam 平台打包入口。</summary>
-public static class SteamBuild
-{
+// Steam 平台打包入口。
+public static class SteamBuild {
     private const string MenuPath = "BackpackDemo/9. Build for Steam";
-
-    /// <summary>公司名。Steam 后台的开发者名可以不同，这里只影响 exe 属性与存档目录。</summary>
+    // 公司名。Steam 后台的开发者名可以不同，这里只影响 exe 属性与存档目录。
     private const string CompanyName = "BackpackBrawl";
-    /// <summary>产品名，同时是 exe 名与输出文件夹名。</summary>
+    // 产品名，同时是 exe 名与输出文件夹名。
     private const string ProductName = "BackpackBrawl";
-    /// <summary>ProjectSettings 里没写版本时的兜底版本号。</summary>
+    // ProjectSettings 里没写版本时的兜底版本号。
     private const string DefaultVersion = "0.9.0";
-
-    /// <summary>输出目录（工程根目录下的相对路径）。</summary>
+    // 输出目录（工程根目录下的相对路径）。
     private const string OutputDirRelative = "Build/Steam/BackpackBrawl";
     private const string ExeName = "BackpackBrawl.exe";
-    /// <summary>Steam 相关附属文件放在上一级，方便连同说明一起上传。</summary>
+    // Steam 相关附属文件放在上一级，方便连同说明一起上传。
     private const string SteamRootRelative = "Build/Steam";
     private const string AppIdFileName = "steam_appid.txt";
-    /// <summary>480 是 Spacewar，Valve 官方给的测试用 AppID。</summary>
+    // 480 是 Spacewar，Valve 官方给的测试用 AppID。
     private const string PlaceholderAppId = "480";
-
     private const int DefaultWidth = 1920;
     private const int DefaultHeight = 1080;
-
-    /// <summary>工程根目录（Assets 的上一级）。</summary>
-    private static string ProjectRoot
-    {
+    // 工程根目录（Assets 的上一级）。
+    private static string ProjectRoot {
         get { return Path.GetDirectoryName(Application.dataPath); }
     }
-
     // =======================================================================
     // 菜单入口
     // =======================================================================
-
     [MenuItem(MenuPath, false, 90)]
-    public static void BuildForSteam()
-    {
-        if (EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
-        {
+    public static void BuildForSteam() {
+        if (EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode) {
             EditorUtility.DisplayDialog("背包乱斗", "请先退出播放模式再打包。", "好");
             return;
         }
-
-        if (BuildPipeline.isBuildingPlayer)
-        {
+        if (BuildPipeline.isBuildingPlayer) {
             EditorUtility.DisplayDialog("背包乱斗", "已经在打包中，请等当前构建结束。", "好");
             return;
         }
-
         string[] scenes = CollectScenes();
-        if (scenes.Length == 0)
-        {
+        if (scenes.Length == 0) {
             EditorUtility.DisplayDialog("背包乱斗",
                 "Build Settings 里没有启用的场景，打包中止。\n请先把主场景加进去并勾选。", "好");
             return;
         }
-
         string version = ReadProjectVersion();
         ApplyPlayerSettings(version);
-
         string outputDir = Path.GetFullPath(Path.Combine(ProjectRoot, OutputDirRelative));
         string exePath = Path.Combine(outputDir, ExeName);
-
-        try
-        {
+        try {
             if (!Directory.Exists(outputDir)) Directory.CreateDirectory(outputDir);
-        }
-        catch (Exception e)
-        {
+        } catch (Exception e) {
             EditorUtility.DisplayDialog("背包乱斗", "创建输出目录失败：\n" + e.Message, "好");
             return;
         }
-
-        BuildPlayerOptions options = new BuildPlayerOptions
-        {
-            scenes = scenes,
-            locationPathName = exePath,
-            target = BuildTarget.StandaloneWindows64,
-            targetGroup = BuildTargetGroup.Standalone,
+        BuildPlayerOptions options = new BuildPlayerOptions {
+            scenes = scenes, locationPathName = exePath, target = BuildTarget.StandaloneWindows64, targetGroup = BuildTargetGroup.Standalone,
             options = BuildOptions.None
         };
-
         Debug.Log("[SteamBuild] 开始打包 → " + exePath + "（版本 " + version + "）");
         BuildReport report = BuildPipeline.BuildPlayer(options);
-
-        if (report == null || report.summary.result != BuildResult.Succeeded)
-        {
+        if (report == null || report.summary.result != BuildResult.Succeeded) {
             string err = report == null ? "BuildPipeline 返回 null" : report.summary.result.ToString();
             Debug.LogError("[SteamBuild] 打包失败: " + err);
             EditorUtility.DisplayDialog("背包乱斗", "打包失败：" + err + "\n详见 Console。", "好");
             return;
         }
-
         // 出包成功才复制 AppID，避免留下半成品目录
         CopyAppIdFile(outputDir);
         string readmePath = WriteUploadReadme();
         AssetDatabase.Refresh();
-
         Debug.Log("[SteamBuild] 打包完成 → " + exePath);
         Debug.Log("[SteamBuild] 上传说明 → " + readmePath);
-
         EditorUtility.DisplayDialog("背包乱斗",
             "打包完成\n\n" + exePath +
             "\n\nsteam_appid.txt 已复制到输出目录。" +
             "\n上传步骤见 " + SteamRootRelative + "/README.txt", "好");
-
         EditorUtility.RevealInFinder(outputDir);
     }
-
     // =======================================================================
     // 设置
     // =======================================================================
-
-    /// <summary>设置 PlayerSettings 里 Steam 版本需要的项。</summary>
-    private static void ApplyPlayerSettings(string version)
-    {
+    // 设置 PlayerSettings 里 Steam 版本需要的项。
+    private static void ApplyPlayerSettings(string version) {
         PlayerSettings.companyName = CompanyName;
         PlayerSettings.productName = ProductName;
         PlayerSettings.bundleVersion = string.IsNullOrEmpty(version) ? DefaultVersion : version;
-
         // 默认全屏 1920x1080
         PlayerSettings.defaultScreenWidth = DefaultWidth;
         PlayerSettings.defaultScreenHeight = DefaultHeight;
         PlayerSettings.defaultIsNativeResolution = false;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
         PlayerSettings.allowFullscreenSwitch = true;
-
         // 切出去不暂停（Steam 覆盖层 / 语音时体验更好），并且允许改窗口大小
         PlayerSettings.runInBackground = true;
         PlayerSettings.resizableWindow = true;
     }
-
-    /// <summary>
-    /// 从 ProjectSettings/ProjectSettings.asset 里读 bundleVersion。
-    /// 读不到就用 <see cref="DefaultVersion"/>。
-    /// </summary>
-    private static string ReadProjectVersion()
-    {
-        try
-        {
+    // 从 ProjectSettings/ProjectSettings.asset 里读 bundleVersion。 读不到就用 <see cref="DefaultVersion"/>。
+    private static string ReadProjectVersion() {
+        try {
             string path = Path.Combine(ProjectRoot, "ProjectSettings/ProjectSettings.asset");
             if (!File.Exists(path)) return DefaultVersion;
-
             string[] lines = File.ReadAllLines(path);
-            for (int i = 0; i < lines.Length; i++)
-            {
+            for (int i = 0; i < lines.Length; i++) {
                 string line = lines[i].TrimStart();
                 if (!line.StartsWith("bundleVersion:", StringComparison.Ordinal)) continue;
-
                 string value = line.Substring("bundleVersion:".Length).Trim().Trim('"').Trim();
                 if (!string.IsNullOrEmpty(value)) return value;
             }
-        }
-        catch (Exception e)
-        {
+        } catch (Exception e) {
             Debug.LogWarning("[SteamBuild] 读取工程版本失败，使用默认版本 " + DefaultVersion + ": " + e.Message);
         }
-
         return DefaultVersion;
     }
-
-    /// <summary>取 Build Settings 里已启用的场景。</summary>
-    private static string[] CollectScenes()
-    {
+    // 取 Build Settings 里已启用的场景。
+    private static string[] CollectScenes() {
         List<string> scenes = new List<string>();
         EditorBuildSettingsScene[] all = EditorBuildSettings.scenes;
-        for (int i = 0; i < all.Length; i++)
-        {
+        for (int i = 0; i < all.Length; i++) {
             if (all[i] == null || !all[i].enabled) continue;
             if (string.IsNullOrEmpty(all[i].path)) continue;
             scenes.Add(all[i].path);
         }
         return scenes.ToArray();
     }
-
     // =======================================================================
     // 附属文件
     // =======================================================================
-
-    /// <summary>
-    /// 把工程根目录的 steam_appid.txt 复制到 exe 同目录。
-    /// 文件里只有 AppID 数字：Steam 是按整数解析这一行的，写注释会解析失败。
-    /// 根目录没有该文件时，这里补一个占位版。
-    /// </summary>
-    private static void CopyAppIdFile(string outputDir)
-    {
-        try
-        {
+    // 把工程根目录的 steam_appid.txt 复制到 exe 同目录。 文件里只有 AppID 数字：Steam 是按整数解析这一行的，写注释会解析失败。 根目录没有该文件时，这里补一个占位版。
+    private static void CopyAppIdFile(string outputDir) {
+        try {
             string source = Path.Combine(ProjectRoot, AppIdFileName);
             string target = Path.Combine(outputDir, AppIdFileName);
-
-            if (File.Exists(source))
-            {
+            if (File.Exists(source)) {
                 File.Copy(source, target, true);
                 Debug.Log("[SteamBuild] 已复制 " + AppIdFileName + " → " + target);
                 return;
             }
-
             File.WriteAllText(target, PlaceholderAppId + Environment.NewLine);
             Debug.LogWarning("[SteamBuild] 工程根目录没有 " + AppIdFileName +
                              "，已在输出目录写入占位 AppID " + PlaceholderAppId + "（Spacewar，仅测试用）");
-        }
-        catch (Exception e)
-        {
+        } catch (Exception e) {
             Debug.LogWarning("[SteamBuild] 复制 " + AppIdFileName + " 失败: " + e.Message);
         }
     }
-
-    /// <summary>生成上传 Steam 的中文说明。</summary>
-    private static string WriteUploadReadme()
-    {
+    // 生成上传 Steam 的中文说明。
+    private static string WriteUploadReadme() {
         string steamRoot = Path.GetFullPath(Path.Combine(ProjectRoot, SteamRootRelative));
         string path = Path.Combine(steamRoot, "README.txt");
-
         StringBuilder sb = new StringBuilder();
         sb.AppendLine("背包乱斗 / BackpackBrawl —— Steam 上传说明");
         sb.AppendLine("==========================================");
@@ -275,17 +205,12 @@ public static class SteamBuild
         sb.AppendLine("   - 确认 PlayerSettings 里的版本号与 Steamworks 后台 build 说明一致。");
         sb.AppendLine();
         sb.AppendLine("注意：所有数值（AppID / DepotID / 账号）都要换成自己的，上面的 <尖括号> 都是占位。");
-
-        try
-        {
+        try {
             if (!Directory.Exists(steamRoot)) Directory.CreateDirectory(steamRoot);
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
-        }
-        catch (Exception e)
-        {
+        } catch (Exception e) {
             Debug.LogWarning("[SteamBuild] 写上传说明失败: " + e.Message);
         }
-
         return path;
     }
 }

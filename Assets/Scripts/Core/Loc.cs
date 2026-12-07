@@ -1,17 +1,10 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-
 public enum Lang { Zh = 0, En = 1 }
-
-/// <summary>
-/// 全部界面文案的唯一来源。键是枚举，缺键在编译期就写不出来；运行期越界由 Init 断言兜住。
-/// 新增文案：在 <see cref="L"/> 末尾加一项，并在 Rows 末尾加一行「中文|English」，顺序必须一致。
-/// </summary>
-public static class Loc
-{
-    public enum L
-    {
+// 全部界面文案的唯一来源。键是枚举，缺键在编译期就写不出来；运行期越界由 Init 断言兜住。 新增文案：在 <see cref="L"/> 末尾加一项，并在 Rows 末尾加一行「中文|English」，顺序必须一致。
+public static class Loc {
+    public enum L {
         // 通用
         GameTitle, GameSubtitle, Version, Yes, No, On, Off, Close, Back, Confirm, Cancel, Apply, Reset, Unknown,
         // 主菜单
@@ -40,8 +33,7 @@ public static class Loc
         BlessingDefenseDesc, BlessingHealth, BlessingHealthDesc, BlessingCrit, BlessingCritDesc, BlessingSpeed,
         BlessingSpeedDesc, BlessingDodge, BlessingDodgeDesc, BlessingMoney, BlessingMoneyDesc,
         // 物品
-        RarityCommon, RarityUncommon, RarityRare, RarityEpic, RarityLegendary,
-        TypeWeapon, TypeArmor, TypeAccessory, TypeConsumable,
+        RarityCommon, RarityUncommon, RarityRare, RarityEpic, RarityLegendary, TypeWeapon, TypeArmor, TypeAccessory, TypeConsumable,
         StatAttack, StatDefense, StatHealth, StatCrit, StatCritDamage, StatDodge, StatSpeed,
         StatCooldown, StatSwings, StatPoison, StatBleed, StatBurn, StatLifesteal, StatBlock, StatThorns,
         StatRegen, StatHealOverTime, StatDamageOverTime, StatShield,
@@ -62,75 +54,53 @@ public static class Loc
         // 存档
         SaveContinueTitle, SaveContinueBody, SaveContinueHint, SaveContinueOk, SaveContinueNew, SaveCorrupt,
         // 退出
-        QuitTitle, QuitBody,
-        You,
+        QuitTitle, QuitBody, You,
     }
-
     private static string[][] rows;
     private static Lang current;
-
-    public static Lang Current { get { return current; } }
+    public static Lang Current => current;
     public static event Action Changed;
-
-    /// <summary>启动时调用一次。</summary>
-    public static void Init(Lang lang)
-    {
+    // 启动时调用一次。
+    public static void Init(Lang lang) {
         if (rows == null) Build();
-
         int count = Enum.GetValues(typeof(L)).Length;
         if (rows.Length != count)
             Debug.LogError("[Loc] 文案表长度 " + rows.Length + " 与键数量 " + count + " 不一致，末尾文案会取错");
-
         current = lang;
     }
-
-    public static void SetLanguage(Lang lang)
-    {
+    public static void SetLanguage(Lang lang) {
         if (current == lang) return;
         current = lang;
         if (Changed != null) Changed();
     }
-
-    public static string T(L key)
-    {
+    public static string T(L key) {
         if (rows == null) Build();
         int i = (int)key;
-        if (i < 0 || i >= rows.Length)
-        {
+        if (i < 0 || i >= rows.Length) {
             Debug.LogError("[Loc] 越界键: " + key);
             return "??" + key + "??";
         }
         return rows[i][(int)current];
     }
-
-    public static string T(L key, params object[] args)
-    {
-        try { return string.Format(T(key), args); }
-        catch (FormatException)
-        {
+    public static string T(L key, params object[] args) {
+        try { return string.Format(T(key), args); } catch (FormatException) {
             Debug.LogError("[Loc] 占位符数量不匹配: " + key);
             return T(key);
         }
     }
-
-    /// <summary>全部文案（两种语言），供字体预烘用。</summary>
-    public static List<string> AllStrings()
-    {
+    // 全部文案（两种语言），供字体预烘用。
+    public static List<string> AllStrings() {
         if (rows == null) Build();
         List<string> all = new List<string>(rows.Length * 2);
-        for (int i = 0; i < rows.Length; i++)
-        {
+        for (int i = 0; i < rows.Length; i++) {
             all.Add(rows[i][0]);
             all.Add(rows[i][1]);
         }
         return all;
     }
-
-    /// <summary>「中文|English」，用竖线分隔，行序与 <see cref="L"/> 严格一致。</summary>
-    private static void Build()
-    {
-        string[] raw =
-        {
+    // 「中文|English」，用竖线分隔，行序与 <see cref="L"/> 严格一致。
+    private static void Build() {
+        string[] raw = {
             // 通用
             "背包乱斗|Backpack Brawl",
             "整理背包，自动战斗|Build your bag, watch it fight",
@@ -286,8 +256,7 @@ public static class Loc
             "你|You",
         };
         rows = new string[raw.Length][];
-        for (int i = 0; i < raw.Length; i++)
-        {
+        for (int i = 0; i < raw.Length; i++) {
             int bar = raw[i].IndexOf('|');
             if (bar < 0) { rows[i] = new[] { raw[i], raw[i] }; continue; }
             rows[i] = new[] { raw[i].Substring(0, bar), raw[i].Substring(bar + 1) };
