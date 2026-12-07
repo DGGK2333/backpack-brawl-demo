@@ -278,8 +278,12 @@ def process(src):
         while i + 1 < len(masked):
             cs = cur.rstrip()
             ns = masked[i + 1].strip()
-            if not ns or ns.startswith('\x01') or ns.startswith('#'):
+            if not ns or ns.startswith('#'):
                 break
+            if ns.startswith('\x01'):
+                tok = re.match(r'\x01(\d+)\x02', ns)
+                if tok and GLOBAL[int(tok.group(1))].startswith('//'):
+                    break
             if ns[0] in '{}':
                 break
             if re.match(r'^(else|catch|finally|case\b|default:|public|private|protected|internal|static|return|using|namespace|class|struct|enum|interface|\[)', ns):

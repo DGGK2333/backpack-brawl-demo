@@ -80,10 +80,7 @@ public static class DemoFontBuilder {
     private static bool EnsureSourceFont() {
         if (File.Exists(SourceFontAssetPath)) return true;
         string[] candidates = {
-            "C:/Windows/Fonts/NotoSansSC-VF.ttf",
-            "C:/Windows/Fonts/msyh.ttc",
-            "C:/Windows/Fonts/simhei.ttf",
-            "C:/Windows/Fonts/Deng.ttf",
+            "C:/Windows/Fonts/NotoSansSC-VF.ttf", "C:/Windows/Fonts/msyh.ttc", "C:/Windows/Fonts/simhei.ttf", "C:/Windows/Fonts/Deng.ttf",
         };
         foreach (string src in candidates) {
             if (!File.Exists(src)) continue;

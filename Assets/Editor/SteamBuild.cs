@@ -40,17 +40,16 @@ public static class SteamBuild {
     [MenuItem(MenuPath, false, 90)]
     public static void BuildForSteam() {
         if (EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode) {
-            EditorUtility.DisplayDialog("背包乱斗", "请先退出播放模式再打包。", "好");
+            Debug.LogWarning("[SteamBuild] 请先退出播放模式再打包。");
             return;
         }
         if (BuildPipeline.isBuildingPlayer) {
-            EditorUtility.DisplayDialog("背包乱斗", "已经在打包中，请等当前构建结束。", "好");
+            Debug.LogWarning("[SteamBuild] 已经在打包中，请等当前构建结束。");
             return;
         }
         string[] scenes = CollectScenes();
         if (scenes.Length == 0) {
-            EditorUtility.DisplayDialog("背包乱斗",
-                "Build Settings 里没有启用的场景，打包中止。\n请先把主场景加进去并勾选。", "好");
+            Debug.LogError("[SteamBuild] Build Settings 里没有启用的场景，打包中止。请先把主场景加进去并勾选。");
             return;
         }
         string version = ReadProjectVersion();
@@ -59,7 +58,7 @@ public static class SteamBuild {
         try {
             if (!Directory.Exists(outputDir)) Directory.CreateDirectory(outputDir);
         } catch (Exception e) {
-            EditorUtility.DisplayDialog("背包乱斗", "创建输出目录失败：\n" + e.Message, "好");
+            Debug.LogError("[SteamBuild] 创建输出目录失败: " + e.Message);
             return;
         }
         BuildPlayerOptions options = new BuildPlayerOptions {
@@ -71,7 +70,7 @@ public static class SteamBuild {
         if (report == null || report.summary.result != BuildResult.Succeeded) {
             string err = report == null ? "BuildPipeline 返回 null" : report.summary.result.ToString();
             Debug.LogError("[SteamBuild] 打包失败: " + err);
-            EditorUtility.DisplayDialog("背包乱斗", "打包失败：" + err + "\n详见 Console。", "好");
+            Debug.LogError("[SteamBuild] 打包失败: " + err);
             return;
         }
         // 出包成功才复制 AppID，避免留下半成品目录
@@ -80,11 +79,8 @@ public static class SteamBuild {
         AssetDatabase.Refresh();
         Debug.Log("[SteamBuild] 打包完成 → " + exePath);
         Debug.Log("[SteamBuild] 上传说明 → " + readmePath);
-        EditorUtility.DisplayDialog("背包乱斗",
-            "打包完成\n\n" + exePath +
-            "\n\nsteam_appid.txt 已复制到输出目录。" +
-            "\n上传步骤见 " + SteamRootRelative + "/README.txt", "好");
-        EditorUtility.RevealInFinder(outputDir);
+        Debug.Log("[SteamBuild] 打包完成 → " + exePath + "；steam_appid.txt 已复制；上传步骤见 " + SteamRootRelative + "/README.txt");
+        if (!Application.isBatchMode) EditorUtility.RevealInFinder(outputDir);
     }
     // =======================================================================
     // 设置
@@ -145,8 +141,7 @@ public static class SteamBuild {
                 return;
             }
             File.WriteAllText(target, PlaceholderAppId + Environment.NewLine);
-            Debug.LogWarning("[SteamBuild] 工程根目录没有 " + AppIdFileName +
-                             "，已在输出目录写入占位 AppID " + PlaceholderAppId + "（Spacewar，仅测试用）");
+            Debug.LogWarning("[SteamBuild] 工程根目录没有 " + AppIdFileName + "，已在输出目录写入占位 AppID " + PlaceholderAppId + "（Spacewar，仅测试用）");
         } catch (Exception e) {
             Debug.LogWarning("[SteamBuild] 复制 " + AppIdFileName + " 失败: " + e.Message);
         }
@@ -192,8 +187,7 @@ public static class SteamBuild {
         sb.AppendLine("   - 若要指定运行库，可改成 \"" + ExeName + "\" %command%。");
         sb.AppendLine();
         sb.AppendLine("6. 发布前自检");
-        sb.AppendLine("   - exe 同目录必须同时有：" + ExeName + "、" + ProductName + "_Data\\、" +
-                      "UnityPlayer.dll、MonoBleedingEdge\\、" + AppIdFileName + "。");
+        sb.AppendLine("   - exe 同目录必须同时有：" + ExeName + "、" + ProductName + "_Data\\、" + "UnityPlayer.dll、MonoBleedingEdge\\、" + AppIdFileName + "。");
         sb.AppendLine("   - 正式包请删掉 " + AppIdFileName + "：走 Steam 客户端启动时 AppID 由客户端给，");
         sb.AppendLine("     留 480 会让游戏以 Spacewar 身份跑，成就写不进你的 App。");
         sb.AppendLine("   - 确认 PlayerSettings 里的版本号与 Steamworks 后台 build 说明一致。");

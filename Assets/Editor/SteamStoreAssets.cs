@@ -21,15 +21,14 @@ public static class SteamStoreAssets {
         }
     }
     private static readonly Spec[] Capsules = {
-        new Spec("header_capsule", 460, 215, "Screenshots/ui_prep.png", 0.55f), new Spec("header_capsule", 231, 87, "Screenshots/ui_prep.png", 0.5f),
-        new Spec("main_capsule", 1232, 706, "Screenshots/ui_prep.png", 0.45f), new Spec("main_capsule", 748, 896, "Screenshots/ui_prep.png", 0.6f),
+        new Spec("header_capsule", 460, 215, "Screenshots/ui_prep.png", 0.55f), new Spec("small_capsule", 231, 87, "Screenshots/ui_prep.png", 0.5f),
+        new Spec("main_capsule", 1232, 706, "Screenshots/ui_prep.png", 0.45f), new Spec("vertical_capsule", 748, 896, "Screenshots/ui_prep.png", 0.6f),
         new Spec("library_capsule", 600, 900, "Screenshots/ui_prep.png", 0.62f),
-        new Spec("library_hero", 3840, 1240, "Screenshots/ui_prep.png", 0.7f), new Spec("library_hero", 1438, 810, "Screenshots/ui_prep.png", 0.75f),
+        new Spec("library_hero", 3840, 1240, "Screenshots/ui_prep.png", 0.7f), new Spec("page_background", 1438, 810, "Screenshots/ui_prep.png", 0.75f),
     };
     private static readonly string[] ScreenshotSources = {
         "Screenshots/ui_prep.png", "Screenshots/ui_battle.png", "Screenshots/v03_result.png",
-        "Screenshots/v04_pause.png", "Assets/Screenshots/shot_main.png", "Assets/Screenshots/shot_choice.png",
-        "Assets/Screenshots/shot_help.png"
+        "Screenshots/v04_pause.png", "Assets/Screenshots/shot_main.png", "Assets/Screenshots/shot_choice.png", "Assets/Screenshots/shot_help.png"
     };
     [MenuItem("BackpackDemo/8. Build Store Assets")]
     public static void BuildStoreAssets() {

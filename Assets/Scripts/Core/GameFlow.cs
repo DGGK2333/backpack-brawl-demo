@@ -461,13 +461,11 @@ public class GameFlow : MonoBehaviour {
         InventoryGrid grid = enemy.GetEquipmentGrid();
         List<Item> items = grid != null ? grid.GetAllItems() : new List<Item>();
         return Loc.T(Loc.L.Health) + " " + Mathf.RoundToInt(enemy.Stats.GetFinalMaxHealth()) +
-               "　" + Loc.T(Loc.L.StatAttack) + " " + Mathf.RoundToInt(enemy.Stats.GetFinalAttack()) +
-               "　" + Loc.T(Loc.L.EnemyEquipment, items.Count);
+               "　" + Loc.T(Loc.L.StatAttack) + " " + Mathf.RoundToInt(enemy.Stats.GetFinalAttack()) + "　" + Loc.T(Loc.L.EnemyEquipment, items.Count);
     }
     private string RecapLine() {
         string line = "\n<color=" + UIFactory.HexGold + ">" + Loc.T(Loc.L.BestCombo) + " " + runCombo +
-                      "</color>　" + Loc.T(Loc.L.BestHit) + " " + Mathf.RoundToInt(runBestHit) +
-                      "　" + Loc.T(Loc.L.Kills) + " " + runKills;
+                      "</color>　" + Loc.T(Loc.L.BestHit) + " " + Mathf.RoundToInt(runBestHit) + "　" + Loc.T(Loc.L.Kills) + " " + runKills;
         if (blessings.Count > 0) line += "\n" + Loc.T(Loc.L.BlessingsGained) + "：" + Blessings.Summarize(blessings);
         return line;
     }

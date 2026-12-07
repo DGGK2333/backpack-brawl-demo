@@ -52,16 +52,13 @@ public class QASelfTest : MonoBehaviour {
         Check(hud.DragLayer != null, "拖拽层缺失");
         Check(hud.Help != null && hud.Choices != null && hud.Codex != null, "弹层没有构建");
         Check(Find(hud.transform, "CodexButton") != null, "顶栏缺少图鉴入口");
-        Check(hud.PlayerHealthBar != null && hud.PlayerHealthBar.type == Image.Type.Filled,
-            "玩家血条不是 Filled 类型（fillAmount 不会生效）");
-        Check(hud.EnemyHealthBar != null && hud.EnemyHealthBar.type == Image.Type.Filled,
-            "对手血条不是 Filled 类型");
+        Check(hud.PlayerHealthBar != null && hud.PlayerHealthBar.type == Image.Type.Filled, "玩家血条不是 Filled 类型（fillAmount 不会生效）");
+        Check(hud.EnemyHealthBar != null && hud.EnemyHealthBar.type == Image.Type.Filled, "对手血条不是 Filled 类型");
         // 网格必须装得进所在面板，且居中
         RectTransform grid = hud.PlayerGrid.TileRoot.parent as RectTransform;
         RectTransform region = grid != null ? grid.parent as RectTransform : null;
         Check(region != null && grid.rect.height <= region.rect.height + 0.5f, "7×7 网格高度超出面板");
-        Check(grid != null && Mathf.Abs(grid.anchoredPosition.x) < 0.5f && Mathf.Abs(grid.anchoredPosition.y) < 0.5f,
-            "7×7 网格没有在区域里居中");
+        Check(grid != null && Mathf.Abs(grid.anchoredPosition.x) < 0.5f && Mathf.Abs(grid.anchoredPosition.y) < 0.5f, "7×7 网格没有在区域里居中");
         // 屏幕坐标 → 格子坐标必须对准
         InventoryGrid model = hud.PlayerGrid.Model;
         if (model != null && grid != null) {
@@ -69,8 +66,7 @@ public class QASelfTest : MonoBehaviour {
             Vector2 world = grid.TransformPoint(new Vector3(grid.rect.xMin, grid.rect.yMax));
             Vector2 screen = RectTransformUtility.WorldToScreenPoint(null, world);
             bool ok = hud.PlayerGrid.TryGetCellAt(screen, 1, 1, out int mx, out int my);
-            Check(ok && mx == 0 && my == model.Height - 1,
-                "屏幕坐标到格子坐标的换算有偏移（左上角应映射到 (0," + (model.Height - 1) + ")，实际 " + mx + "," + my + "）");
+            Check(ok && mx == 0 && my == model.Height - 1, "屏幕坐标到格子坐标的换算有偏移（左上角应映射到 (0," + (model.Height - 1) + ")，实际 " + mx + "," + my + "）");
         }
         Check(TestContrast(), "配色对比度不足 4.5:1（小字号正文）");
     }
@@ -114,8 +110,7 @@ public class QASelfTest : MonoBehaviour {
         float expectAtk = p.Stats.attack + g.CalculateSynergyStats().attackBonus;
         List<Item> items = g.GetAllItems();
         for (int i = 0; i < items.Count; i++) expectAtk += items[i].GetModifiedData().attackBonus;
-        Check(Mathf.Abs(p.Stats.GetFinalAttack() - expectAtk) < 0.01f,
-            "攻击力不等于基础 + 物品 + 共鸣（" + p.Stats.GetFinalAttack() + " != " + expectAtk + "）");
+        Check(Mathf.Abs(p.Stats.GetFinalAttack() - expectAtk) < 0.01f, "攻击力不等于基础 + 物品 + 共鸣（" + p.Stats.GetFinalAttack() + " != " + expectAtk + "）");
         // 拖放购买立刻落在指定格子
         bool placed = false;
         for (int i = 0; i < 4 && !placed; i++) {
